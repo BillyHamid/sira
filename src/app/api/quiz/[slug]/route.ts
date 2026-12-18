@@ -2,6 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { isAuthenticated } from "@/lib/auth";
+import { getMemberAccount } from "@/lib/member";
+import { sameIdentity } from "@/lib/member-stats";
 import { cleanPlayerName, parseQuestions, quizStatus, scoreAnswers } from "@/lib/quiz";
 
 export const dynamic = "force-dynamic";
@@ -64,12 +66,16 @@ export async function POST(request: Request, context: Context) {
     if (quizStatus(quiz) !== "LOBBY") return reply({ error: "Les inscriptions sont fermées." }, 409);
     let name;
     try { name = cleanPlayerName(body.name); } catch (e) { return reply({ error: (e as Error).message }, 400); }
+    // Membre connecté de cette formation : son résultat rejoindra son espace.
+    const att = quiz.sessionId ? await prisma.attestation.findUnique({ where: { sessionId: quiz.sessionId }, select: { id: true } }) : null;
+    const member = att && await getMemberAccount(att.id);
+    const accountId = member && sameIdentity(name, member.prenom, member.nom) ? member.id : null;
     const secret = randomBytes(32).toString("hex");
     const joined = await prisma.$transaction(async (tx) => {
       // Verrouille la transition du lobby : aucun nouvel inscrit après le départ.
       const gate = await tx.quiz.updateMany({ where: { id: quiz.id, status: "LOBBY" }, data: { status: "LOBBY" } });
       if (!gate.count) return false;
-      await tx.quizPlayer.create({ data: { quizId: quiz.id, name, tokenHash: hash(secret) } });
+      await tx.quizPlayer.create({ data: { quizId: quiz.id, name, tokenHash: hash(secret), accountId } });
       return true;
     });
     if (!joined) return reply({ error: "Les inscriptions sont fermées." }, 409);

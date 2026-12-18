@@ -32,7 +32,7 @@ export default function ShareCard({
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <h3 className="text-sm font-semibold text-slate-800">
-        Partager la formation
+        Partager l’IT Masterclass
       </h3>
       <p className="mt-1 text-xs text-slate-500">
         Le QR code ouvre la présentation, puis guide les participants vers l’évaluation et l’attestation.

@@ -22,7 +22,7 @@ export default function QuizEditor({ sessions, initial }: {
     <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 md:grid-cols-2">
       <label className="space-y-2 font-medium md:col-span-2">Titre du quiz<input name="title" required maxLength={160} defaultValue={initial?.title} className={field} placeholder="Le grand quiz de la comptabilité" /></label>
       <label className="space-y-2 font-medium">Durée totale (secondes)<input name="durationSeconds" type="number" required min={30} max={7200} defaultValue={initial?.durationSeconds ?? 300} className={field} /></label>
-      <label className="space-y-2 font-medium">Formation associée<select name="sessionId" defaultValue={initial?.sessionId ?? ""} className={field}><option value="">Quiz indépendant</option>{sessions.map((s) => <option key={s.id} value={s.id}>{s.titre}</option>)}</select></label>
+      <label className="space-y-2 font-medium">IT Masterclass associée<select name="sessionId" defaultValue={initial?.sessionId ?? ""} className={field}><option value="">Quiz indépendant</option>{sessions.map((s) => <option key={s.id} value={s.id}>{s.titre}</option>)}</select></label>
     </div>
     <p className="text-sm text-slate-600">Cochez toutes les bonnes réponses. Un point est attribué uniquement si le participant sélectionne exactement les bonnes propositions. Aucun point négatif.</p>
     {questions.map((q, i) => <fieldset key={i} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

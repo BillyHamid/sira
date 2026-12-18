@@ -14,9 +14,28 @@ export type IconName =
   | "eye-off"
   | "award"
   | "logout"
-  | "alert";
+  | "alert"
+  | "home"
+  | "book"
+  | "chart"
+  | "star"
+  | "gift";
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  home: (
+    <>
+      <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+      <path d="M9 21v-7h6v7" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M12 6v14M12 6C10 4.5 7 4 3 4v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2z" />
+    </>
+  ),
+  gift: <path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 1 4 4 7.5 7M12 7c3-6 8-3 4.5 0" />,
+  star: <path d="M12 3l2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z" />,
+  chart: <path d="M5 21v-8M12 21V4M19 21v-12" />,
   lock: (
     <>
       <rect x="4" y="11" width="16" height="10" rx="2" />

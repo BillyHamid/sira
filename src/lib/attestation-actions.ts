@@ -7,6 +7,7 @@ import { isAuthenticated } from "./auth";
 import { PDFDocument } from "pdf-lib";
 import { readAttestationPlacement } from "./attestation-placement";
 import { hasCompletedEvaluation } from "./evaluation-progress";
+import { linkAccounts } from "./member";
 import {
   hashPassword,
   verifyPassword,
@@ -211,8 +212,9 @@ export async function registerParticipantAction(formData: FormData) {
       passwordHash: await hashPassword(password),
     },
   });
+  await linkAccounts(email, password);
   await createParticipantSession(account.id);
-  redirect(`/attestation/${slug}/espace`);
+  redirect("/espace");
 }
 
 // Étape 2b : reconnexion (email + mot de passe perso).
@@ -240,12 +242,49 @@ export async function loginParticipantAction(formData: FormData) {
       data: { passwordHash: await hashPassword(password) },
     });
   }
+  await linkAccounts(email, password);
   await createParticipantSession(account.id);
-  redirect(`/attestation/${slug}/espace`);
+  redirect("/espace");
 }
 
-export async function logoutParticipantAction(formData: FormData) {
-  const slug = String(formData.get("slug") ?? "");
+export type MemberLoginState = { error?: string };
+
+// Connexion générale (/connexion), sans lien de formation : ouvre le tableau de bord du membre.
+export async function loginMemberAction(
+  _prev: MemberLoginState,
+  formData: FormData
+): Promise<MemberLoginState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const [accountId] =
+    email && password && email.length <= 254 && password.length <= 256
+      ? await linkAccounts(email, password)
+      : [];
+  if (!accountId) return { error: "Email ou mot de passe incorrect." };
+  await createParticipantSession(accountId);
+  redirect("/espace");
+}
+
+export async function logoutParticipantAction() {
   await destroyParticipantSession();
-  redirect(`/attestation/${slug}`);
+  redirect("/connexion");
+}
+
+// ============================== APPRÉCIATION BOX (ADMIN) ==============================
+
+// Note sur 20 et commentaire, affichés dans l'espace du membre. Champ vide = pas de note.
+export async function saveBoxNoteAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("accountId") ?? "");
+  const raw = String(formData.get("boxNote") ?? "").trim();
+  const boxNote = raw === "" ? null : Number(raw);
+  const boxComment = String(formData.get("boxComment") ?? "").trim().slice(0, 500) || null;
+  if (boxNote !== null && (!Number.isInteger(boxNote) || boxNote < 0 || boxNote > 20)) return;
+  const account = await prisma.attestationAccount.findUnique({
+    where: { id },
+    select: { attestation: { select: { sessionId: true } } },
+  });
+  if (!account) return;
+  await prisma.attestationAccount.update({ where: { id }, data: { boxNote, boxComment } });
+  revalidatePath(`/admin/sessions/${account.attestation.sessionId}`);
 }

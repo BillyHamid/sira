@@ -23,7 +23,9 @@ function createClient(): PrismaClient {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createClient();
+// Après « prisma generate », la classe change : on recrée le client sans redémarrer le serveur de dev.
+const cached = globalForPrisma.prisma;
+export const prisma = cached instanceof PrismaClient ? cached : createClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

@@ -12,6 +12,7 @@ import {
   toggleAttestationAction,
   deleteAttestationAction,
   resetAttestationDownloadAction,
+  saveBoxNoteAction,
 } from "@/lib/attestation-actions";
 
 // Garantit que requestAnimationFrame déclenche ses callbacks même si l'onglet est
@@ -39,6 +40,8 @@ export type AccountRow = {
   telephone: string;
   createdAt: Date;
   downloadedAt: Date | null;
+  boxNote: number | null;
+  boxComment: string | null;
 };
 
 export type AttestationData = {
@@ -135,6 +138,7 @@ function ParticipantsList({ accounts }: { accounts: AccountRow[] }) {
                 <th className="px-3 py-2 font-medium">Inscrit le</th>
                 <th className="px-3 py-2 font-medium">Téléchargement</th>
                 <th className="px-3 py-2 font-medium">Copie administrateur</th>
+                <th className="px-3 py-2 font-medium">Note BOX (vue par le membre)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -173,6 +177,14 @@ function ParticipantsList({ accounts }: { accounts: AccountRow[] }) {
                     <a href={`/api/admin/attestation/download?accountId=${encodeURIComponent(a.id)}`} target="_blank" rel="noreferrer" className="inline-flex rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700" aria-label={`Télécharger l’attestation de ${a.nom} ${a.prenom}`}>
                       Télécharger le PDF
                     </a>
+                  </td>
+                  <td className="px-3 py-2">
+                    <form action={saveBoxNoteAction} className="flex min-w-72 items-center gap-2">
+                      <input type="hidden" name="accountId" value={a.id} />
+                      <input type="number" name="boxNote" min={0} max={20} step={1} defaultValue={a.boxNote ?? ""} placeholder="/20" aria-label={`Note sur 20 de ${a.prenom} ${a.nom}`} className="w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+                      <input name="boxComment" maxLength={500} defaultValue={a.boxComment ?? ""} placeholder="Appréciation" aria-label={`Appréciation de ${a.prenom} ${a.nom}`} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+                      <button type="submit" className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-700">Noter</button>
+                    </form>
                   </td>
                 </tr>
               ))}

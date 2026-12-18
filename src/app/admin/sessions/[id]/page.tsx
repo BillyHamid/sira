@@ -59,6 +59,8 @@ export default async function SessionDashboard({
               telephone: true,
               createdAt: true,
               downloadedAt: true,
+              boxNote: true,
+              boxComment: true,
             },
           },
         },

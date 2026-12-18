@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getParticipantAccountId } from "@/lib/participant-auth";
+import { getMemberAccount } from "@/lib/member";
 import { generateAttestation, formatParticipantName } from "@/lib/attestation-pdf";
 
 // Génère et renvoie l'attestation du participant connecté — une seule fois.
@@ -26,11 +27,9 @@ export async function GET(
     return NextResponse.json({ error: "Attestation introuvable" }, { status: 404 });
   }
 
-  const account = await prisma.attestationAccount.findUnique({
-    where: { id: accountId },
-  });
+  const account = await getMemberAccount(att.id);
   // Le compte doit appartenir à cette attestation.
-  if (!account || account.attestationId !== att.id) {
+  if (!account) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
   }
 

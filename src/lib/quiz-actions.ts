@@ -18,7 +18,7 @@ export async function saveQuiz(_previous: { error: string }, form: FormData): Pr
     }
     const questions = parseQuestions(JSON.parse(String(form.get("questions"))));
     const sessionId = String(form.get("sessionId") ?? "") || null;
-    if (sessionId && !(await prisma.session.findUnique({ where: { id: sessionId }, select: { id: true } }))) return { error: "Formation introuvable." };
+    if (sessionId && !(await prisma.session.findUnique({ where: { id: sessionId }, select: { id: true } }))) return { error: "IT Masterclass introuvable." };
     const existingId = String(form.get("id") ?? "");
     const data = { title, durationSeconds, questions: JSON.stringify(questions), sessionId };
     if (existingId) {

@@ -24,6 +24,7 @@ model Session {
   responses Response[]
   attestation Attestation? // modèle de certificat optionnel attaché à la formation
   quizzes Quiz[]
+  certificationRef String? // certification du catalogue préparée par cette session
 }
 
 model Quiz {
@@ -51,8 +52,12 @@ model QuizPlayer {
   elapsedMs Int?
   finishedAt DateTime?
   createdAt DateTime @default(now())
+  // Compte membre rattaché (null tant que le joueur n'est pas identifié)
+  accountId String?
+  account AttestationAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
   @@index([quizId, finishedAt])
+  @@index([accountId])
 }
 
 // Modèle d'attestation (certificat) attaché à une formation.
@@ -95,7 +100,23 @@ model AttestationAccount {
   downloadedAt DateTime? // null = pas encore téléchargé ; daté = déjà fait (1 seule fois)
   createdAt    DateTime  @default(now())
 
+  // Même valeur = même personne : regroupe ses comptes de formations différentes.
+  // Posé uniquement après vérification du mot de passe, jamais sur la seule foi de l'email.
+  memberId String?
+
+  // Appréciation de BOX, saisie par l'organisateur et visible par le membre
+  boxNote    Int? // sur 20
+  boxComment String?
+
+  // Examen de certification, saisi par l'organisateur : REUSSI, ECHEC ou null (en attente)
+  examResult String?
+  examAt     DateTime?
+  rewardClaims RewardClaim[]
+
+  quizPlayers QuizPlayer[]
+
   @@unique([attestationId, email])
+  @@index([memberId])
   @@index([attestationId])
 }
 
@@ -132,3 +153,49 @@ model Response {
   @@unique([sessionId, deviceId])
 }
 
+
+// Prospects captés par Box'A, le chatbot de l'accueil : une fiche par conversation.
+model BoxaLead {
+  id           String   @id @default(cuid())
+  sessionId    String   @unique // identifiant de conversation généré par le navigateur
+  nom          String?
+  formationRef String?
+  formationNom String?
+  interet      String? // renseignement | tarifs | inscription
+  contact      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Récompense proposée aux membres. `rang` renseigné = grand prix du classement de `annee`,
+// sinon elle s'échange contre des points.
+model Reward {
+  id          String   @id @default(cuid())
+  nom         String
+  description String   @default("")
+  visuel      String   @default("cadeau")
+  points      Int      @default(0)
+  rang        Int?
+  annee       Int?
+  stock       Int? // null = illimité
+  active      Boolean  @default(false) // visible par les membres
+  createdAt   DateTime @default(now())
+  claims      RewardClaim[]
+}
+
+// Demande d'échange de points, à valider par l'équipe. Les points sont réservés tant qu'elle n'est pas refusée.
+model RewardClaim {
+  id        String   @id @default(cuid())
+  rewardId  String
+  reward    Reward   @relation(fields: [rewardId], references: [id], onDelete: Restrict)
+  accountId String?
+  account   AttestationAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  nom       String
+  contact   String
+  points    Int
+  status    String   @default("EN_ATTENTE") // EN_ATTENTE | ACCEPTEE | REMISE | REFUSEE
+  createdAt DateTime @default(now())
+
+  @@index([accountId])
+  @@index([rewardId])
+}

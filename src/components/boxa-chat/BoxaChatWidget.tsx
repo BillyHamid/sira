@@ -1,0 +1,261 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import styles from './boxa-chat.module.css'
+import { envoyerMessage, type ApiChatMessage } from './chatApi'
+import { getSessionId } from './session'
+
+const MESSAGE_ACCUEIL =
+  "Bienvenue sur ton inégalable et unique service de conseils en formation 💜\n" +
+  "Je suis Box'A, ta conseillère chez BOX AFRICA. Pose-moi toutes tes questions sur nos " +
+  "formations et certifications, les tarifs ou les inscriptions, sans stress et à ton rythme.\n" +
+  "Alors, on y va ? Pour commencer, comment tu t'appelles ?"
+
+const SUGGESTIONS = ['Le planning ?', 'ISO 27001', 'Les tarifs', "Comment s'inscrire ?"]
+
+type Message = { id: string; author: 'user' | 'bot'; text: string; time: string }
+
+function now() {
+  return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+}
+
+let idCounter = 1
+const nextId = () => `m${idCounter++}`
+
+function versHistoriqueApi(messages: Message[]): ApiChatMessage[] {
+  return messages.map((m) => ({ role: m.author === 'user' ? 'user' : 'assistant', content: m.text }))
+}
+
+export type BoxaChatWidgetProps = {
+  /** Chemin vers l'avatar (place le fichier dans /public, ex: "/box-a-avatar.png"). */
+  avatarSrc?: string
+  /** Thème par défaut à l'ouverture. */
+  defaultTheme?: 'light' | 'dark'
+}
+
+export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light' }: BoxaChatWidgetProps) {
+  const [open, setOpen] = useState(false)
+  const [messages, setMessages] = useState<Message[]>([
+    { id: 'm0', author: 'bot', text: MESSAGE_ACCUEIL, time: now() },
+  ])
+  const [isBusy, setIsBusy] = useState(false)
+  const [showDots, setShowDots] = useState(false)
+  const [theme, setTheme] = useState<'light' | 'dark'>(defaultTheme)
+  const [value, setValue] = useState('')
+  const listRef = useRef<HTMLDivElement>(null)
+  const taRef = useRef<HTMLTextAreaElement>(null)
+  const sessionId = useRef<string | undefined>(undefined)
+
+  useEffect(() => {
+    sessionId.current = getSessionId()
+  }, [])
+
+  useEffect(() => {
+    // Défile la liste seule : scrollIntoView ferait aussi bouger la page derrière.
+    if (open && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
+  }, [messages, showDots, open])
+
+  async function handleSend(text: string) {
+    const trimmed = text.trim()
+    if (!trimmed) return
+
+    const userMsg: Message = { id: nextId(), author: 'user', text: trimmed, time: now() }
+    const historique = versHistoriqueApi([...messages, userMsg])
+    setMessages((prev) => [...prev, userMsg])
+    setValue('')
+    if (taRef.current) taRef.current.style.height = 'auto'
+    setIsBusy(true)
+    setShowDots(true)
+
+    const botId = nextId()
+    let premierFragmentRecu = false
+
+    try {
+      const texteComplet = await envoyerMessage(historique, {
+        sessionId: sessionId.current,
+        onDelta: (morceau) => {
+          if (!premierFragmentRecu) {
+            premierFragmentRecu = true
+            setShowDots(false)
+            setMessages((prev) => [...prev, { id: botId, author: 'bot', text: morceau, time: now() }])
+          } else {
+            setMessages((prev) => prev.map((m) => (m.id === botId ? { ...m, text: m.text + morceau } : m)))
+          }
+        },
+      })
+
+      if (!texteComplet.trim() && !premierFragmentRecu) {
+        setMessages((prev) => [
+          ...prev,
+          { id: botId, author: 'bot', text: "Désolée, je n'ai pas de réponse claire à te donner là. Peux-tu reformuler ?", time: now() },
+        ])
+      }
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextId(),
+          author: 'bot',
+          text: err instanceof Error && !(err instanceof TypeError) && err.message ? `Oups, ${err.message.toLowerCase()}` : 'Oups, une erreur est survenue. Réessaie dans un instant 🙏',
+          time: now(),
+        },
+      ])
+    } finally {
+      setIsBusy(false)
+      setShowDots(false)
+    }
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      handleSend(value)
+    }
+  }
+
+  function handleInput(e: React.ChangeEvent<HTMLTextAreaElement>) {
+    setValue(e.target.value)
+    const el = e.target
+    el.style.height = 'auto'
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px'
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.launcher}
+        onClick={() => setOpen((o) => !o)}
+        aria-label={open ? 'Fermer le chat Box\'A' : 'Ouvrir le chat Box\'A'}
+      >
+        {open ? (
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+          </svg>
+        ) : avatarSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarSrc} alt="Box'A" />
+        ) : (
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+        )}
+      </button>
+
+      {open && (
+        <div className={styles.panelWrap}>
+          <div className={`${styles.chatWindow} ${styles[theme]}`}>
+            <header className={styles.chatHeader}>
+              <div className={styles.chatHeaderLeft}>
+                <div className={`${styles.avatar} ${styles.avatarBot}`}>
+                  {avatarSrc ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className={styles.avatarImg} src={avatarSrc} alt="Box'A" />
+                  ) : (
+                    <span className={styles.avatarFallback}>B</span>
+                  )}
+                  <span className={styles.statusDot} />
+                </div>
+                <div className={styles.chatHeaderMeta}>
+                  <h2>Box&apos;A</h2>
+                  <p>{isBusy ? 'écrit…' : 'Conseillère formation · en ligne'}</p>
+                </div>
+              </div>
+              <div className={styles.headerActions}>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                  aria-label="Changer de thème"
+                  title="Changer de thème"
+                >
+                  {theme === 'dark' ? '☀️' : '🌙'}
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => setOpen(false)}
+                  aria-label="Fermer"
+                  title="Fermer"
+                >
+                  ✕
+                </button>
+              </div>
+            </header>
+
+            <div ref={listRef} className={styles.messageList}>
+              {messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`${styles.messageRow} ${m.author === 'user' ? styles.messageRowUser : styles.messageRowBot}`}
+                >
+                  {m.author === 'bot' && (
+                    <div className={`${styles.avatar} ${styles.avatarSm}`}>
+                      {avatarSrc ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img className={styles.avatarImg} src={avatarSrc} alt="Box'A" />
+                      ) : (
+                        <span className={styles.avatarFallback}>B</span>
+                      )}
+                    </div>
+                  )}
+                  <div className={styles.bubbleGroup}>
+                    <div className={`${styles.bubble} ${m.author === 'user' ? styles.bubbleUser : styles.bubbleBot}`}>
+                      {m.text}
+                    </div>
+                    <span className={styles.bubbleTime}>{m.time}</span>
+                  </div>
+                </div>
+              ))}
+
+              {showDots && (
+                <div className={`${styles.messageRow} ${styles.messageRowBot}`}>
+                  <div className={`${styles.avatar} ${styles.avatarSm}`}>
+                    <span className={styles.avatarFallback}>B</span>
+                  </div>
+                  <div className={`${styles.bubble} ${styles.bubbleBot} ${styles.bubbleTyping}`}>
+                    <span className={styles.dot} />
+                    <span className={styles.dot} />
+                    <span className={styles.dot} />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className={styles.composer}>
+              <div className={styles.suggestions}>
+                {SUGGESTIONS.map((s) => (
+                  <button key={s} type="button" className={styles.chip} onClick={() => handleSend(s)} disabled={isBusy}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+              <div className={styles.composerBar}>
+                <textarea
+                  ref={taRef}
+                  className={styles.composerInput}
+                  placeholder="Écris un message…"
+                  rows={1}
+                  value={value}
+                  onChange={handleInput}
+                  onKeyDown={handleKeyDown}
+                />
+                <button
+                  type="button"
+                  className={styles.sendBtn}
+                  onClick={() => handleSend(value)}
+                  disabled={!value.trim() || isBusy}
+                  aria-label="Envoyer"
+                >
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+                    <path d="M3.4 20.4 21 12 3.4 3.6 3 10l12 2-12 2z" fill="currentColor" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

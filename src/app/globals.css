@@ -59,6 +59,56 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+/* Section « Ciel de cubes » sous le hero (WebGL + scène épinglée). */
+.cubes-sticky {
+  position: sticky; top: var(--nav-h, 0px); height: calc(100svh - var(--nav-h, 0px)); overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 50% at 78% 38%, rgb(255 255 255 / .95), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 85% 100%, rgb(124 199 244 / .55), transparent 70%),
+    radial-gradient(ellipse 50% 50% at 0% 0%, rgb(255 226 120 / .35), transparent 70%),
+    linear-gradient(160deg, #d9f0ff 0%, #bfe4fb 45%, #eaf7ff 100%);
+}
+.cubes-step { position: absolute; inset: 0; padding-left: clamp(20px, 3vw, 32px); padding-right: clamp(20px, 3vw, 32px); display: flex; flex-direction: column; justify-content: center; will-change: transform, opacity; }
+@media (max-width: 767px) { .cubes-step { justify-content: flex-start; } }
+
+/* Section « parcours » : barres qui se remplissent en boucle + révélation au défilement. */
+@keyframes jv-fill {
+  0% { transform: scaleX(0); }
+  35%, 88% { transform: scaleX(var(--w, 1)); }
+  100% { transform: scaleX(0); }
+}
+@keyframes jv-reveal { from { opacity: 0; transform: translateY(40px) scale(.97); } to { opacity: 1; transform: none; } }
+.jv-fill { transform: scaleX(var(--w, 1)); }
+@media (prefers-reduced-motion: no-preference) {
+  .jv-fill { animation: jv-fill 6s ease-in-out var(--d, 0s) infinite; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .jv-reveal { animation: jv-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  }
+}
+
+/* Loader d'ouverture : cube qui se dessine + halo qui respire. */
+@keyframes intro-draw { to { stroke-dashoffset: 0; } }
+@keyframes intro-face { from { opacity: 0; } to { opacity: 1; } }
+@keyframes intro-breathe { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12); } }
+.intro-edge { stroke-dasharray: 1; stroke-dashoffset: 1; animation: intro-draw .9s cubic-bezier(.65, 0, .35, 1) var(--d, 0s) forwards; }
+.intro-face { opacity: 0; animation: intro-face .8s ease-out .9s forwards; }
+.intro-glow { background: radial-gradient(circle at 50% 46%, rgb(28 156 229 / .3), transparent 55%); animation: intro-breathe 3s ease-in-out infinite; }
+
+/* Apparition des textes du hero (visibles tout de suite si mouvement réduit). */
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(26px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes hero-ping {
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-rise { animation: hero-rise 1s cubic-bezier(.2, .7, .3, 1) var(--d, 0s) both; }
+  .hero-ping { animation: hero-ping 2s cubic-bezier(0, 0, .2, 1) infinite; }
+}
+
 /* Quadrillage discret pour les panneaux sombres */
 @utility bg-grid {
   background-image:

@@ -20,7 +20,7 @@ export default async function EvalPage({
   return (
     <><ParticipantHeader /><main className="flex-1 px-4 py-8">
       <div className="mx-auto max-w-2xl">
-        <Link href={`/formations/${slug}`} className="mb-5 inline-block text-sm text-brand-700 hover:underline">← Présentation de la formation</Link>
+        <Link href={`/formations/${slug}`} className="mb-5 inline-block text-sm text-brand-700 hover:underline">← Présentation de l’IT Masterclass</Link>
         <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-500">Étape 1 · Votre évaluation</p>
         {/* En-tête de la session */}
         <header className="rounded-xl bg-linear-to-br from-brand-600 to-brand-700 p-6 text-white shadow">

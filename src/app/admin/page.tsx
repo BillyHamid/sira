@@ -59,7 +59,7 @@ export default async function AdminDashboard({
             {/* Liste des sessions */}
             <section className="lg:col-span-2">
               <h2 className="text-lg font-semibold text-slate-800">
-                Sessions de formation
+                Sessions IT Masterclass
               </h2>
               <div className="mt-4 space-y-3">
                 {sessions.length === 0 && (
@@ -131,7 +131,7 @@ export default async function AdminDashboard({
                     L&apos;intitulé et le formateur sont obligatoires.
                   </div>
                 )}
-                <Field name="titre" label="Intitulé de la formation" required placeholder="Ex : Formation TIC" />
+                <Field name="titre" label="Intitulé de l’IT Masterclass" required placeholder="Ex : Analyse des données avec Power BI" />
                 <Field name="formateur" label="Formateur (Nom & Prénom)" required placeholder="Ex : YAMEOGO Sylvain" />
                 <Field name="organisme" label="Organisme formateur" defaultValue="BOX AFRICA" />
                 <Field name="dateDebut" label="Date / période" placeholder="Ex : 16 au 17/05/2025" />

@@ -114,7 +114,7 @@ export async function resumeEvaluationAction(formData: FormData): Promise<
   const deviceId = String(formData.get("deviceId") ?? "");
   if (!deviceId || deviceId.length > 128) return { success: false, error: "Votre réponse n’a pas été retrouvée sur cet appareil." };
   const session = await prisma.session.findUnique({ where: { slug } });
-  if (!session) return { success: false, error: "Formation introuvable." };
+  if (!session) return { success: false, error: "IT Masterclass introuvable." };
   const response = await prisma.response.findFirst({ where: { sessionId: session.id, deviceId } });
   if (!response) return { success: false, error: "Votre réponse n’a pas été retrouvée sur cet appareil." };
   await confirmEvaluation(session.id, response.id);

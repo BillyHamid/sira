@@ -1,0 +1,7 @@
+/* Les barres montent à chaque changement de période, les lignes suivent. */
+.bar { transform-origin: bottom; animation: monte .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 35ms); }
+.row { animation: arrive .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 35ms); }
+.detail { animation: arrive .25s ease-out both; }
+@keyframes monte { from { transform: scaleY(0); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .bar, .row, .detail { animation: none; } }

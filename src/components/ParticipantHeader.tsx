@@ -5,7 +5,7 @@ export function ParticipantHeader() {
   return <header className="border-b border-slate-200/70 bg-white">
     <nav aria-label="Navigation principale" className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
       <Link href="/" aria-label="Box.academy — Accueil"><Logo /></Link>
-      <Link href="/#formations" className="text-sm font-medium text-slate-600 hover:text-brand-700">Nos formations</Link>
+      <Link href="/#formations" className="text-sm font-medium text-slate-600 hover:text-brand-700">Nos IT Masterclass</Link>
     </nav>
   </header>;
 }

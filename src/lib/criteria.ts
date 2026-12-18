@@ -26,7 +26,7 @@ export const CRITERIA: Criterion[] = [
   // Action de formation
   { key: "duree", label: "Durée", group: "Action de formation" },
   { key: "applicationPro", label: "Possibilité d'application professionnelle", group: "Action de formation" },
-  { key: "atteinteObjectifs", label: "Atteinte des objectifs de la formation", group: "Action de formation" },
+  { key: "atteinteObjectifs", label: "Atteinte des objectifs de l’IT Masterclass", group: "Action de formation" },
   { key: "supportPedagogique", label: "Support pédagogique", group: "Action de formation" },
 ];
 

@@ -1,10 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { gateAction } from "@/lib/attestation-actions";
-import {
-  getParticipantAccountId,
-  hasGatePass,
-} from "@/lib/participant-auth";
+import { hasGatePass } from "@/lib/participant-auth";
+import { getMemberAccount } from "@/lib/member";
 import { AttestationShell } from "./AttestationShell";
 import { AuthTabs } from "./AuthTabs";
 import Link from "next/link";
@@ -32,14 +30,8 @@ export default async function AttestationPage({
   const att = session.attestation;
 
   // Si déjà connecté → espace.
-  const accountId = await getParticipantAccountId();
-  if (accountId) {
-    const account = await prisma.attestationAccount.findUnique({
-      where: { id: accountId },
-    });
-    if (account && att?.active && account.attestationId === att.id) {
-      redirect(`/attestation/${slug}/espace`);
-    }
+  if (att?.active && (await getMemberAccount(att.id))) {
+    redirect(`/attestation/${slug}/espace`);
   }
 
   const gated =
@@ -59,7 +51,7 @@ export default async function AttestationPage({
     >
       {unavailable ? (
         <Alert tone="warning">
-          L&apos;attestation de cette formation n&apos;est pas disponible pour
+          L&apos;attestation de cette IT Masterclass n&apos;est pas disponible pour
           le moment. Rapprochez-vous de l&apos;organisateur.
         </Alert>
       ) : !gated ? (
@@ -73,7 +65,7 @@ export default async function AttestationPage({
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-500">
             Saisissez le mot de passe temporaire communiqué par
-            l&apos;organisateur de la formation.
+            l&apos;organisateur de l&apos;IT Masterclass.
           </p>
           <form action={gateAction} className="mt-6 space-y-5">
             <input type="hidden" name="slug" value={slug} />
@@ -100,7 +92,7 @@ export default async function AttestationPage({
       ) : (
         // Étape 2 : créer un compte ou se reconnecter.
         <>
-        {!evaluated && <div className="mb-6 rounded-xl bg-brand-50 p-4 text-sm text-brand-800"><p>Avant de créer votre compte, partagez votre avis sur la formation. Si vous possédez déjà un compte, connectez-vous ci-dessous.</p><Link href={`/eval/${slug}`} className="mt-3 inline-block font-semibold underline">Remplir mon évaluation →</Link></div>}
+        {!evaluated && <div className="mb-6 rounded-xl bg-brand-50 p-4 text-sm text-brand-800"><p>Avant de créer votre compte, partagez votre avis sur l’IT Masterclass. Si vous possédez déjà un compte, connectez-vous ci-dessous.</p><Link href={`/eval/${slug}`} className="mt-3 inline-block font-semibold underline">Remplir mon évaluation →</Link></div>}
         <AuthTabs
           slug={slug}
           defaultTab={!evaluated || tab === "login" ? "login" : "register"}

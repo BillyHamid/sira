@@ -3,7 +3,7 @@ import { BrandBackdrop } from "@/components/BrandBackdrop";
 import { Icon } from "./ui-base";
 
 const STEPS = [
-  { title: "Accès", text: "Mot de passe de la formation" },
+  { title: "Accès", text: "Mot de passe de l’IT Masterclass" },
   { title: "Compte", text: "Vos informations" },
   { title: "Attestation", text: "Aperçu et téléchargement" },
 ];

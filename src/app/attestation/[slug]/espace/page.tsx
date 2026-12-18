@@ -1,12 +1,19 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getParticipantAccountId } from "@/lib/participant-auth";
+import { getMember, getMemberAccount } from "@/lib/member";
+import { MemberShell } from "@/app/espace/MemberShell";
 import { formatParticipantName } from "@/lib/attestation-pdf";
-import { MemberHeader } from "./MemberHeader";
+import { quizStatus } from "@/lib/quiz";
+import { CubeIcon } from "@/components/Logo";
 import { DownloadButton } from "./DownloadButton";
-import { Alert, Icon, buttonClass } from "../ui-base";
+import { ProgressCube, type Step } from "./ProgressCube";
+import { AttestationSheet } from "./AttestationSheet";
+import { Icon } from "../ui-base";
 
 export const dynamic = "force-dynamic";
+
+const day = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 export default async function EspacePage({
   params,
@@ -17,228 +24,143 @@ export default async function EspacePage({
 
   const session = await prisma.session.findUnique({
     where: { slug },
-    include: { attestation: true },
+    include: {
+      attestation: { select: { id: true, active: true } },
+      quizzes: {
+        where: { status: { in: ["LOBBY", "RUNNING"] } },
+        orderBy: { createdAt: "desc" },
+        select: { slug: true, title: true, status: true, startedAt: true, durationSeconds: true },
+      },
+    },
   });
   if (!session) notFound();
   const att = session.attestation;
 
-  const accountId = await getParticipantAccountId();
-  if (!accountId) redirect(`/attestation/${slug}`);
+  const account = att?.active ? await getMemberAccount(att.id) : null;
+  if (!account) redirect(`/attestation/${slug}`);
+  const member = await getMember();
+  const others = member.formations.filter((f) => f.available);
 
-  const account = await prisma.attestationAccount.findUnique({
-    where: { id: accountId },
-  });
-  if (!account || !att || !att.active || account.attestationId !== att.id) {
-    redirect(`/attestation/${slug}`);
-  }
-
-  const downloaded = account!.downloadedAt != null;
-  const fullName = formatParticipantName(account!);
-  const initials = `${account!.prenom[0] ?? ""}${account!.nom[0] ?? ""}`.toUpperCase();
+  const fullName = formatParticipantName(account);
+  const quiz = session.quizzes.find((q) => quizStatus(q) !== "CLOSED");
+  const steps: Step[] = [
+    { title: "Compte créé", detail: day(account.createdAt), done: true },
+    { title: "Attestation prête", detail: "À votre nom", done: true },
+    {
+      title: "Téléchargement",
+      detail: account.downloadedAt ? day(account.downloadedAt) : "Dernière étape",
+      done: account.downloadedAt != null,
+    },
+  ];
 
   return (
-    <>
-      <MemberHeader
-        slug={slug}
-        initials={initials}
-        name={fullName}
-        email={account!.email}
-      />
-
-      <main className="flex-1 pb-16">
-        {/* Bandeau d'accueil */}
-        <section className="relative isolate overflow-hidden bg-linear-to-br from-slate-950 via-brand-900 to-brand-700 text-white">
-          <div className="bg-grid absolute inset-0 -z-10 opacity-70 [mask-image:linear-gradient(to_right,black,transparent_80%)]" />
-          <div className="absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-brand-400/30 blur-3xl" />
-          <div className="animate-fade-up mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-12">
-            <span
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur ${
-                downloaded
-                  ? "border-emerald-300/30 bg-emerald-400/15 text-emerald-100"
-                  : "border-white/15 bg-white/10 text-brand-100"
-              }`}
-            >
-              <Icon
-                name={downloaded ? "check" : "award"}
-                className="h-3.5 w-3.5"
-              />
-              {downloaded ? "Téléchargement déjà demandé" : "Attestation disponible"}
-            </span>
-            <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-              Bonjour {account!.prenom} 👋
+    <MemberShell tab="attestations" member={member}>
+      {others.length > 1 && (
+        <nav aria-label="Choisir une attestation" className="mb-4 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] md:flex-wrap">
+          {others.map((f) => (
+            <Link key={f.id} href={`/attestation/${f.slug}/espace`} aria-current={f.slug === slug ? "page" : undefined} className="shrink-0 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium transition-colors hover:bg-brand-50 aria-[current=page]:bg-[#0c2a45] aria-[current=page]:text-white">
+              {f.titre}
+            </Link>
+          ))}
+        </nav>
+      )}
+      <div className="grid gap-3 sm:gap-4 xl:grid-cols-12">
+        {/* Parcours : le cube, un étage par étape */}
+        <section id="parcours" className="scroll-mt-4 overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#cfeafc,#a9dafa_60%,#d9f0ff)] p-4 sm:p-6 xl:col-span-7 xl:row-span-2 xl:flex xl:flex-col">
+          <div className="px-2 pt-2">
+            <h1 className="text-[clamp(2.25rem,4.5vw,3.75rem)] font-extrabold leading-[.95] tracking-[-.045em] text-balance wrap-anywhere">
+              Mon attestation
             </h1>
-            <p className="mt-2 max-w-2xl text-brand-100/85">
-              Voici votre attestation pour la formation{" "}
-              <strong className="font-semibold text-white">
-                {session.titre}
-              </strong>
-              .
+            <p className="mt-4 max-w-md text-[17px] leading-7 text-[#0c2a45]/80">
+              {account.downloadedAt
+                ? "Votre cube est complet : votre parcours est terminé."
+                : "Plus qu’un étage à poser : téléchargez votre attestation pour compléter votre cube."}
             </p>
-            <dl className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-brand-50">
-              <Chip icon="user" value={session.formateur} />
-              {session.dateDebut && (
-                <Chip icon="calendar" value={session.dateDebut} />
-              )}
-              {session.lieu && <Chip icon="pin" value={session.lieu} />}
-            </dl>
+            {!account.downloadedAt && (
+              <a href="#attestation" className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#0c2a45] px-5 py-3 text-[15px] font-semibold text-white xl:hidden">
+                Voir mon attestation <span aria-hidden="true">↓</span>
+              </a>
+            )}
           </div>
+          <div className="xl:flex-1"><ProgressCube steps={steps} /></div>
         </section>
 
-        <div className="mx-auto -mt-16 grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-3">
-          {/* Attestation */}
-          <section className="animate-fade-up rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5 sm:p-6 lg:col-span-2">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
-                <Icon name="award" className="h-5 w-5" />
-              </span>
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900">
-                  Mon attestation
-                </h2>
-                <p className="text-sm text-slate-500">
-                  Retrouvez ci-dessous votre attestation personnalisée avec votre nom et prénom.
-                </p>
-              </div>
-            </div>
-
-            {/* Document présenté comme une feuille posée sur un plan de travail */}
-            <div className="mt-5 rounded-xl bg-slate-100 p-3 ring-1 ring-inset ring-slate-200 sm:p-5">
-              <div className="overflow-hidden rounded-lg bg-white shadow-lg shadow-slate-900/10 ring-1 ring-slate-200">
-                <iframe
-                  src={`/api/attestation/${slug}/preview`}
-                  title="Aperçu de l'attestation"
-                  className="h-[320px] w-full sm:h-[460px]"
-                />
-              </div>
-              <a
-                href={`/api/attestation/${slug}/preview`}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline"
-              >
-                <Icon name="eye" className="h-4 w-4" />
-                Ouvrir mon PDF et l’enregistrer
-              </a>
-            </div>
-
-            <div className="mt-5">
-              <p className="mb-4 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
-                <strong>Sur iPhone :</strong> ouvrez le PDF avec le lien ci-dessus, puis touchez Partager → Enregistrer dans Fichiers.
-                Vous le retrouverez dans l’app Fichiers, à l’emplacement choisi. Si vous êtes dans WhatsApp ou un autre navigateur intégré, ouvrez d’abord cette page dans Safari.
-                Ce lien reste disponible même si le téléchargement a déjà été demandé.
+        {/* Attestation */}
+        <section id="attestation" className="flex scroll-mt-4 flex-col rounded-2xl bg-[#0c2a45] p-5 text-white sm:p-7 xl:col-span-5">
+          <h2 className="text-2xl font-bold tracking-tight">Le document</h2>
+          <div className="my-7 flex flex-1 items-center px-2"><AttestationSheet slug={slug} /></div>
+          {account.downloadedAt ? (
+            <p className="text-sm leading-6 text-white/80">
+              Téléchargement demandé le {account.downloadedAt.toLocaleString("fr-FR")}. Vous pouvez
+              toujours ouvrir et enregistrer le PDF ci-dessous.
+            </p>
+          ) : (
+            <>
+              <DownloadButton slug={slug} fileName={`attestation_${fullName.replace(/[^a-z0-9]+/gi, "_").toLowerCase()}.pdf`} />
+              <p className="mt-3 text-sm leading-6 text-white/75">
+                Ce bouton ne fonctionne qu’une seule fois. Enregistrez bien le fichier.
               </p>
-              {downloaded ? (
-                <div className="space-y-3">
-                  <Alert tone="warning">
-                    Téléchargement demandé le{" "}
-                    {new Date(account!.downloadedAt!).toLocaleString("fr-FR")}.
-                    Vous pouvez toujours ouvrir et enregistrer le PDF avec le lien ci-dessus. Si nécessaire, contactez l’organisateur pour recevoir une copie.
-                  </Alert>
-                  <button disabled className={buttonClass("disabled")}>
-                    <Icon name="check" className="h-5 w-5" />
-                    Téléchargement déjà lancé
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <p className="flex items-start gap-2 rounded-xl bg-brand-50 px-3.5 py-3 text-sm text-brand-800 ring-1 ring-inset ring-brand-100">
-                    <Icon name="shield" className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>
-                      Le téléchargement depuis ce bouton n&apos;est possible
-                      qu&apos;<strong className="font-semibold">une seule fois</strong>.
-                      Enregistrez bien le fichier.
-                    </span>
-                  </p>
-                  <DownloadButton
-                    slug={slug}
-                    fileName={`attestation_${fullName
-                      .replace(/[^a-z0-9]+/gi, "_")
-                      .toLowerCase()}.pdf`}
-                  />
-                </div>
-              )}
-            </div>
-          </section>
+            </>
+          )}
+          <a href={`/api/attestation/${slug}/preview`} target="_blank" rel="noreferrer" className="mt-4 inline-flex w-fit items-center gap-2 text-sm font-semibold underline decoration-white/40 underline-offset-4 hover:decoration-white">
+            <Icon name="eye" className="h-4 w-4" />
+            Ouvrir mon PDF et l’enregistrer
+          </a>
+          <details className="mt-4 text-sm text-white/80">
+            <summary className="cursor-pointer font-medium text-white">Sur iPhone, comment faire ?</summary>
+            <p className="mt-2 leading-6">
+              Ouvrez le PDF avec le lien ci-dessus, puis touchez Partager → Enregistrer dans Fichiers.
+              Depuis WhatsApp ou un autre navigateur intégré, ouvrez d’abord cette page dans Safari.
+              Un souci ? L’organisateur peut vous envoyer une copie.
+            </p>
+          </details>
+        </section>
 
-          {/* Profil + détails formation */}
-          <div className="animate-fade-up space-y-6 [animation-delay:80ms]">
-            <Panel title="Mes informations">
-              <InfoRow icon="user" label="Nom" value={account!.nom.toUpperCase()} />
-              <InfoRow icon="user" label="Prénom" value={account!.prenom} />
-              <InfoRow icon="mail" label="Email" value={account!.email} />
-              <InfoRow icon="phone" label="Téléphone" value={account!.telephone} />
-              <InfoRow
-                icon="calendar"
-                label="Membre depuis"
-                value={new Date(account!.createdAt).toLocaleDateString("fr-FR")}
-              />
-            </Panel>
-
-            <Panel title="Détails de la formation">
-              <InfoRow icon="award" label="Intitulé" value={session.titre} />
-              <InfoRow icon="shield" label="Organisme" value={session.organisme} />
-              <InfoRow icon="user" label="Formateur" value={session.formateur} />
-              {session.lieu && (
-                <InfoRow icon="pin" label="Lieu" value={session.lieu} />
-              )}
-            </Panel>
+        {/* Badge membre */}
+        <section id="badge" aria-label="Mon badge membre" className="flex scroll-mt-4 flex-col justify-between gap-5 rounded-2xl bg-[#ffc93c] p-5 sm:p-7 xl:col-span-5">
+          {/* Fente du tour de cou */}
+          <span aria-hidden="true" className="mx-auto h-3 w-16 rounded-full bg-white shadow-[inset_0_2px_3px_rgba(12,42,69,.35)]" />
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-2xl font-bold leading-tight tracking-tight wrap-anywhere">{fullName}</p>
+            <CubeIcon className="h-11 w-11 shrink-0" />
           </div>
-        </div>
-      </main>
-    </>
-  );
-}
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <Fact label="Email" value={account.email} />
+            <Fact label="Téléphone" value={account.telephone} />
+          </dl>
+        </section>
 
-function Chip({
-  icon,
-  value,
-}: {
-  icon: "user" | "calendar" | "pin";
-  value: string;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <Icon name={icon} className="h-4 w-4 text-brand-200" />
-      <dd>{value}</dd>
-    </div>
-  );
-}
+        {/* Formation */}
+        <section className={`rounded-2xl border border-slate-200 p-5 sm:p-7 ${quiz ? "xl:col-span-8" : "xl:col-span-12"}`}>
+          <h2 className="text-2xl font-bold tracking-tight text-balance">{session.titre}</h2>
+          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
+            <Fact label="Formateur" value={session.formateur} />
+            <Fact label="Organisme" value={session.organisme} />
+            {session.dateDebut && <Fact label="Dates" value={session.dateDebut} />}
+            {session.lieu && <Fact label="Lieu" value={session.lieu} />}
+          </dl>
+        </section>
 
-function Panel({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
-      <dl className="mt-4 space-y-3.5">{children}</dl>
-    </section>
-  );
-}
-
-function InfoRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: "user" | "calendar" | "pin" | "mail" | "phone" | "award" | "shield";
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-400 ring-1 ring-slate-100">
-        <Icon name={icon} className="h-4 w-4" />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-xs text-slate-400">{label}</dt>
-        <dd className="truncate text-sm font-medium text-slate-800" title={value}>
-          {value}
-        </dd>
+        {/* Quiz : seulement quand il y en a un à rejoindre */}
+        {quiz && (
+          <Link href={`/quiz/${quiz.slug}`} className="group flex flex-col justify-between gap-6 rounded-2xl bg-brand-700 p-5 text-white transition hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-700 sm:p-7 xl:col-span-4">
+            <span className="text-sm font-medium text-white/85">{quizStatus(quiz) === "RUNNING" ? "Quiz en cours" : "Quiz ouvert, en attente du départ"}</span>
+            <span className="flex items-end justify-between gap-4">
+              <span className="text-2xl font-bold leading-tight tracking-tight">{quiz.title}</span>
+              <span aria-hidden="true" className="text-4xl leading-none transition group-hover:translate-x-1">→</span>
+            </span>
+          </Link>
+        )}
       </div>
+    </MemberShell>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-sm opacity-75">{label}</dt>
+      <dd className="mt-0.5 font-semibold wrap-anywhere">{value}</dd>
     </div>
   );
 }
