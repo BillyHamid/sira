@@ -217,3 +217,28 @@ body {
   .anim-cert-shine { animation: cert-shine 9s ease-in-out 2s infinite; }
   .anim-step-pulse { animation: step-pulse 2.4s ease-in-out infinite; }
 }
+
+/* ===== Loader d'arrivée (components/SiteLoader.tsx) ===== */
+html[data-intro="vu"] .site-loader { display: none; }
+/* Filet de sécurité sans JavaScript : le loader disparaît de lui-même. */
+@keyframes site-loader-securite { to { visibility: hidden; opacity: 0; } }
+.site-loader { animation: site-loader-securite .4s 6s forwards; transition: clip-path .85s cubic-bezier(.76,0,.24,1); clip-path: inset(0 0 0 0); }
+.site-loader-out { clip-path: inset(0 0 100% 0); }
+@keyframes site-loader-arrive {
+  from { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)); }
+  70% { opacity: 1; }
+  to { opacity: 1; transform: translate(0, 0) rotate(0); }
+}
+.site-loader-arete { transform-box: fill-box; transform-origin: center; opacity: 0; animation: site-loader-arrive .75s cubic-bezier(.2,.9,.25,1.15) var(--d) both; }
+/* Une fois assemblé, le dessus bleu respire doucement pendant l'attente. */
+@keyframes site-loader-pulse { 0%, 100% { stroke: #1a9cf0; } 50% { stroke: #7cc8f6; } }
+.site-loader-bleue { animation: site-loader-arrive .75s cubic-bezier(.2,.9,.25,1.15) var(--d) both, site-loader-pulse 1.6s ease-in-out 1.4s infinite; }
+@keyframes site-loader-nom { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.site-loader-nom { animation: site-loader-nom .6s ease-out .95s both; }
+@keyframes site-loader-halo { 0%, 100% { opacity: .6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.1); } }
+.site-loader-halo { background: radial-gradient(circle at 50% 44%, rgb(26 156 240 / .22), transparent 55%); animation: site-loader-halo 3s ease-in-out infinite; }
+
+/* ===== Chargement entre deux pages (app/loading.tsx) ===== */
+@keyframes page-loader-arete { 0%, 100% { opacity: .18; } 40%, 60% { opacity: 1; } }
+.page-loader-arete { opacity: .18; animation: page-loader-arete 1.35s ease-in-out var(--d) infinite; }
+@media (prefers-reduced-motion: reduce) { .page-loader-arete { animation: none; opacity: 1; } }

@@ -28,7 +28,8 @@ export function useEntrances(root: React.RefObject<HTMLElement | null>) {
   }, [root]);
 }
 
-export function CountUp({ to }: { to: number }) {
+// `plus` : affiche « +2 000 » (chiffre minimum, en milliers à la française).
+export function CountUp({ to, plus = false }: { to: number; plus?: boolean }) {
   const [n, setN] = useState(to), ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!ref.current || matchMedia(QUERY).matches) return;
@@ -43,7 +44,8 @@ export function CountUp({ to }: { to: number }) {
     seen.observe(ref.current);
     return () => { seen.disconnect(); cancelAnimationFrame(frame); };
   }, [to]);
-  return <span ref={ref}><span aria-hidden="true">{n}</span><span className="sr-only">{to}</span></span>;
+  const texte = (v: number) => `${plus ? "+" : ""}${v.toLocaleString("fr-FR")}`;
+  return <span ref={ref}><span aria-hidden="true">{texte(n)}</span><span className="sr-only">{plus ? `plus de ${to.toLocaleString("fr-FR")}` : to}</span></span>;
 }
 
 // Le champ de recherche écrit des exemples tant qu'on ne s'en sert pas.

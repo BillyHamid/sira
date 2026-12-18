@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { CONTACT } from "@/lib/contact";
+import { FORMATIONS, POLES } from "@/lib/boxa/formations";
 
 // Habillage de la proposition M : barre du haut, menu déroulant, grand pied de page et petits éléments partagés.
 
@@ -30,21 +32,30 @@ type MenuLink = { label: string; href?: string; theme?: string };
 type Props = { themes: string[]; onTheme: (theme: string) => void };
 const YOU: MenuLink[] = [{ label: "Un particulier", href: "/catalogue" }, { label: "Une entreprise ou une école", href: "/partenaire" }, { label: "Un participant", href: "/attestation" }];
 
-function MenuItem({ link, onTheme, className }: { link: MenuLink; onTheme: (theme: string) => void; className: string }) {
+function MenuItem({ link, onTheme, onNavigate, className }: { link: MenuLink; onTheme: (theme: string) => void; onNavigate?: () => void; className: string }) {
   return link.href
-    ? <Link href={link.href} className={`${className} ${ring}`}>{link.label}</Link>
+    ? <Link href={link.href} onClick={onNavigate} className={`${className} ${ring}`}>{link.label}</Link>
     : <button type="button" onClick={() => onTheme(link.theme!)} className={`cursor-pointer ${className} ${ring}`}>{link.label}</button>;
 }
 
-export function PortalHeader({ themes, onTheme }: Props) {
+// Pôles qui ont au moins une IT Masterclass au catalogue, dans l'ordre de l'affiche.
+const POLES_ACTIFS = POLES.map((p) => p.nom as string).filter((p) => FORMATIONS.some((f) => f.domaine === p));
+
+// Barre du haut de tout le site public. Sur l'accueil, un pôle filtre le carrousel sur place (onTheme) ;
+// ailleurs, il ouvre le catalogue déjà filtré sur ce pôle.
+export function PortalHeader({ themes = POLES_ACTIFS, onTheme }: Partial<Props>) {
   const [open, setOpen] = useState(""), [mobile, setMobile] = useState(false);
+  const pathname = usePathname();
+  const poles: MenuLink[] = themes.map((t) => (onTheme ? { label: t, theme: t } : { label: t, href: `/catalogue?pole=${encodeURIComponent(t)}` }));
   const menus: { label: string; href?: string; links?: MenuLink[] }[] = [
-    { label: "IT Masterclass", links: [...themes.map((t) => ({ label: t, theme: t })), { label: "Tout le catalogue", href: "/catalogue" }] },
+    { label: "IT Masterclass", links: [...poles, { label: "Tout le catalogue", href: "/catalogue" }] },
     { label: "Certifications", href: "/certification" },
     { label: "Vous êtes", links: YOU },
     { label: "Attestation", href: "/attestation" },
     { label: "Partenaires", href: "/partenaire" },
   ];
+  // Un seul menu déroulant surligné : le premier qui mène à la page en cours, sauf si un onglet direct y mène déjà.
+  const menuActif = menus.some((x) => x.href === pathname) ? "" : menus.find((x) => x.links?.some((l) => l.href?.split("?")[0] === pathname))?.label ?? "";
   const close = () => { setOpen(""); setMobile(false); };
   const header = useRef<HTMLElement>(null);
   // Un clic en dehors referme le menu (Safari ne donne pas le focus aux boutons : onBlur ne suffit pas).
@@ -70,11 +81,11 @@ export function PortalHeader({ themes, onTheme }: Props) {
             {menus.map((m) => (
               <li key={m.label} className="relative border-t border-brand-50 lg:border-0">
                 {m.links
-                  ? <button type="button" aria-expanded={open === m.label} onClick={() => setOpen(open === m.label ? "" : m.label)} className={`flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg px-3 py-3 font-semibold transition hover:text-brand-700 lg:py-2 ${ring}`}>{m.label}<Icon d="m6 9 6 6 6-6" className={`h-4 w-4 transition ${open === m.label ? "rotate-180" : ""}`} /></button>
-                  : <Link href={m.href!} className={`block rounded-lg px-3 py-3 font-semibold transition hover:text-brand-700 lg:py-2 ${ring}`}>{m.label}</Link>}
+                  ? <button type="button" aria-expanded={open === m.label} onClick={() => setOpen(open === m.label ? "" : m.label)} className={`flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg px-3 py-3 font-semibold transition hover:text-brand-700 lg:py-2 ${menuActif === m.label ? "text-brand-700" : ""} ${ring}`}>{m.label}<Icon d="m6 9 6 6 6-6" className={`h-4 w-4 transition ${open === m.label ? "rotate-180" : ""}`} /></button>
+                  : <Link href={m.href!} onClick={close} aria-current={pathname === m.href ? "page" : undefined} className={`block rounded-lg px-3 py-3 font-semibold transition hover:text-brand-700 aria-[current=page]:bg-brand-50 aria-[current=page]:text-brand-700 lg:py-2 ${ring}`}>{m.label}</Link>}
                 {m.links && open === m.label && (
                   <ul className="pb-3 pl-3 lg:absolute lg:left-0 lg:top-full lg:mt-4 lg:w-72 lg:rounded-xl lg:bg-white lg:p-2 lg:shadow-[0_30px_60px_-24px_rgba(12,42,69,.5)] lg:ring-1 lg:ring-brand-100">
-                    {m.links.map((l) => <li key={l.label}><MenuItem link={l} onTheme={(t) => { close(); onTheme(t); }} className="block w-full rounded-lg px-4 py-2.5 text-left hover:bg-brand-50" /></li>)}
+                    {m.links.map((l) => <li key={l.label}><MenuItem link={l} onTheme={(t) => { close(); onTheme?.(t); }} onNavigate={close} className="block w-full rounded-lg px-4 py-2.5 text-left hover:bg-brand-50" /></li>)}
                   </ul>
                 )}
               </li>

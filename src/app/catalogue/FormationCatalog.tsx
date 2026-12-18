@@ -10,8 +10,8 @@ type Item = { ref: string; nom: string; domaine: string; duree: string; ville: s
 const couleur = (pole: string) => POLES.find((p) => p.nom === pole)?.couleur ?? "#1069a3";
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-export function FormationCatalog({ formations }: { formations: Item[] }) {
-  const [query, setQuery] = useState(""), [domain, setDomain] = useState(""), [certified, setCertified] = useState(false);
+export function FormationCatalog({ formations, initialPole = "" }: { formations: Item[]; initialPole?: string }) {
+  const [query, setQuery] = useState(""), [domain, setDomain] = useState(initialPole), [certified, setCertified] = useState(false);
   const words = plain(query).split(/\s+/).filter(Boolean);
   const found = formations.filter((f) => {
     const text = plain([f.ref, f.nom, f.domaine, f.ville, f.cles].join(" "));

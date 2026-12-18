@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CONTACT } from "@/lib/contact";
 import { POLES } from "@/lib/boxa/formations";
-import { CityMap } from "./CityMap";
-import { PARTNERS, PartnerLogos } from "./PartnerLogos";
+import { CityMap, type Ville } from "./CityMap";
+import { PartnerLogos } from "./PartnerLogos";
 import { Certificate, Ranking, Rating } from "./PlatformArt";
 import { CountUp, HeroPhotos, PhotoCube, TravelingCube, useEntrances, useReducedMotion, useTypedPlaceholder } from "./PortailMotion";
 import { arrow, Icon, LEFT, outline, PHONE, plain, PortalFooter, PortalHeader, RIGHT, ring, SEARCH, solid, tel, wrap } from "./PortailShell";
@@ -35,10 +35,28 @@ const GUIDES = [
   { tag: "Certification", title: "Quelles certifications peut-on préparer ?", href: "/certification", photo: "/locaux/cafe-fenetre.webp", alt: "Un coin des locaux de Box.academy", position: "50% 50%" },
 ];
 
+// Villes où BOX AFRICA forme, affichées sous le grand titre (liste donnée par BOX AFRICA,
+// plus large que les villes des sessions actuellement au catalogue).
+const VILLES: Ville[] = [
+  { nom: "Ouagadougou", pays: "Burkina Faso" },
+  { nom: "Koudougou", pays: "Burkina Faso" },
+  { nom: "Abidjan", pays: "Côte d’Ivoire" },
+  { nom: "Niamey", pays: "Niger" },
+  { nom: "Bamako", pays: "Mali" },
+  { nom: "Tunis", pays: "Tunisie" },
+  { nom: "Dubaï", pays: "Émirats arabes unis" },
+];
+const VILLES_PRESENCE = VILLES.map((v) => v.nom);
+const PAYS = [...new Set(VILLES.map((v) => v.pays))];
+// Nombres écrits en toutes lettres dans le titre de la carte.
+const EN_LETTRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
+const enLettres = (n: number, feminin = true) => { const m = EN_LETTRES[n] ?? String(n); return feminin || m !== "une" ? m : "un"; };
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const listeFr = (mots: string[]) => mots.length > 1 ? `${mots.slice(0, -1).join(", ")} et ${mots.at(-1)}` : mots.join("");
+
 export function Portail({ formations }: { formations: Formation[] }) {
   // Les pôles de l’affiche IT Masterclass, dans son ordre, sans pôle vide.
   const themes = POLES.map((p) => p.nom as string).filter((p) => formations.some((f) => f.theme === p));
-  const cities = [...new Set(formations.map((f) => f.ville))];
   const [theme, setTheme] = useState(""), [picked, setPicked] = useState(""), [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false), playing = !useReducedMotion() && !paused;
   const root = useRef<HTMLDivElement>(null), list = useRef<HTMLElement>(null), track = useRef<HTMLUListElement>(null), needs = useRef<HTMLOListElement>(null);
@@ -61,9 +79,10 @@ export function Portail({ formations }: { formations: Formation[] }) {
   };
   const move = (way: number) => track.current?.scrollBy({ left: way * track.current.clientWidth * 0.8, behavior: "smooth" });
   const shown = formations.filter((f) => !theme || f.theme === theme);
-  const stats = [
-    [formations.length, "IT Masterclass au catalogue"], [themes.length, "pôles"],
-    [cities.length, "villes"], [PARTNERS.length, "partenaires"],
+  // Chiffres donnés par BOX AFRICA ; « plus » ajoute le signe + devant le nombre.
+  const stats: [number, string, boolean][] = [
+    [2000, "IT Masterclass", true], [POLES.length, "pôles", false],
+    [VILLES_PRESENCE.length, "villes", false], [20, "partenaires", true],
   ];
 
   return (
@@ -78,7 +97,7 @@ export function Portail({ formations }: { formations: Formation[] }) {
           <div className={`${wrap} pointer-events-none relative z-10 -mt-14 pb-10 lg:mt-0 lg:pb-0`}>
             <div className="hero-rise pointer-events-auto max-w-[52rem] rounded-2xl bg-white p-6 shadow-[0_30px_70px_-40px_rgba(12,42,69,.7)] sm:p-10 lg:bg-white/94 lg:p-12">
               <h1 className="text-[clamp(1.8rem,4.3vw,3.45rem)] font-extrabold uppercase leading-[1.04] tracking-[-.035em] text-brand-800">Formez-vous <span className="text-brand-500 sm:whitespace-nowrap">près de chez vous</span></h1>
-              <p className="mt-4 text-[clamp(1.2rem,2.3vw,1.9rem)] font-light leading-snug text-brand-800">Quelques jours en salle, avec un formateur,<br className="hidden sm:block" /> à {cities.slice(0, -1).join(", ")} et {cities.at(-1)}.</p>
+              <p className="mt-4 text-[clamp(1.2rem,2.3vw,1.9rem)] font-light leading-snug text-brand-800">À {VILLES_PRESENCE.slice(0, -1).join(", ")} et {VILLES_PRESENCE.at(-1)}.</p>
               <Search formations={formations} onPick={show} playing={playing} />
               <ul aria-label="Nos pôles" className="mt-6 flex flex-wrap gap-2.5">
                 {themes.map((t) => <li key={t}><button type="button" onClick={() => show(t)} className={`cursor-pointer rounded-full border border-brand-500 bg-white px-4 py-2 text-sm font-semibold text-brand-800 transition hover:bg-brand-600 hover:text-white ${ring}`}>{t}</button></li>)}
@@ -96,7 +115,7 @@ export function Portail({ formations }: { formations: Formation[] }) {
               <div className="mt-8 flex flex-wrap gap-3"><Link href="/catalogue" className={solid}>Voir le catalogue</Link><Link href="/partenaire" className={outline}>Former mon équipe</Link></div>
             </div>
             <dl data-anim="list" className="grid grid-cols-2 gap-3 sm:gap-5">
-              {stats.map(([n, label], i) => <div key={label} style={{ "--i": i } as React.CSSProperties} className="flex flex-col-reverse items-center justify-center gap-2 rounded-2xl bg-white/75 px-3 py-8 text-center ring-1 ring-white sm:py-11"><dt className="font-semibold leading-snug">{label}</dt><dd className="text-5xl font-extrabold tracking-[-.05em] text-brand-700 sm:text-6xl"><CountUp to={Number(n)} /></dd></div>)}
+              {stats.map(([n, label, plus], i) => <div key={label} style={{ "--i": i } as React.CSSProperties} className="flex flex-col-reverse items-center justify-center gap-2 rounded-2xl bg-white/75 px-3 py-8 text-center ring-1 ring-white sm:py-11"><dt className="font-semibold leading-snug">{label}</dt><dd className="whitespace-nowrap text-[clamp(2rem,10.5vw,3rem)] font-extrabold tracking-[-.05em] text-brand-700 sm:text-6xl"><CountUp to={n} plus={plus} /></dd></div>)}
             </dl>
           </div>
         </section>
@@ -153,13 +172,21 @@ export function Portail({ formations }: { formations: Formation[] }) {
         {/* Carte */}
         <section className={`${wrap} grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1fr_1.15fr]`}>
           <div data-anim="left">
-            <h2 className={`${title} text-brand-800`}>Trois villes, <span className="text-brand-500">deux pays</span></h2>
-            <p className="mt-5 max-w-[42ch] text-lg leading-8 text-[#0c2a45]/85">Au Burkina Faso et en Côte d’Ivoire. Pour un groupe, parlez-nous du lieu qui vous arrange.</p>
-            <dl className="mt-8 divide-y divide-brand-100 border-y border-brand-100">
-              {cities.map((c) => { const n = formations.filter((f) => f.ville === c).length; return <div key={c} className="flex items-baseline justify-between gap-4 py-4"><dt className="text-xl font-bold">{c}</dt><dd className="text-slate-600">{n} IT Masterclass</dd></div>; })}
+            <h2 className={`${title} text-brand-800`}>{majuscule(enLettres(VILLES.length))} villes, <span className="text-brand-500">{enLettres(PAYS.length, false)} pays</span></h2>
+            <p className="mt-5 max-w-[46ch] text-lg leading-8 text-[#0c2a45]/85">De Ouagadougou, notre siège, nous formons en Afrique de l’Ouest, au Maghreb et au Moyen-Orient : {listeFr(PAYS)}. Pour un groupe, parlez-nous du lieu qui vous arrange.</p>
+            <dl className="mt-8 grid border-t border-brand-100 sm:grid-cols-2 sm:gap-x-8">
+              {VILLES.map((v) => {
+                const n = formations.filter((f) => f.ville === v.nom).length;
+                return (
+                  <div key={v.nom} className="flex items-baseline justify-between gap-4 border-b border-brand-100 py-3.5">
+                    <dt><span className="block text-lg font-bold leading-tight">{v.nom}</span><span className="text-sm text-slate-600">{v.pays}</span></dt>
+                    <dd className={`shrink-0 text-sm font-semibold ${n ? "text-brand-700" : "text-slate-500"}`}>{n ? `${n} IT Masterclass` : "Sur demande"}</dd>
+                  </div>
+                );
+              })}
             </dl>
           </div>
-          <div data-anim="map"><CityMap cities={cities} /></div>
+          <div data-anim="map"><CityMap villes={VILLES} /></div>
         </section>
 
         {/* Diaporama de la plateforme */}

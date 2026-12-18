@@ -1,4 +1,3 @@
-import BoxaChatWidget from "@/components/boxa-chat/BoxaChatWidget";
 import { NOMS } from "@/components/proposals/courseNames";
 import { Portail, type Formation } from "@/components/proposals/Portail";
 import { FORMATIONS, prochaineSession, villeComplete } from "@/lib/boxa/formations";
@@ -11,8 +10,6 @@ export default function Home() {
     ref: f.ref, nom: NOMS[f.ref] ?? f.nom, theme: f.domaine, duree: f.duree, ville: villeComplete(f.lieu),
     date: prochaineSession(f), certification: f.certification ?? "", cles: [f.nom, ...f.cles].join(" "),
   }));
-  return <>
-    <div className="flex flex-1 flex-col bg-linear-to-b from-[#f2faff] from-0% to-white to-40% text-[#0c2a45]"><Portail formations={formations} /></div>
-    <BoxaChatWidget avatarSrc="/box-a-avatar.webp" />
-  </>;
+  // Box'A est ajouté par le layout racine (SiteChat), sur tout le site public.
+  return <div className="flex flex-1 flex-col bg-linear-to-b from-[#f2faff] from-0% to-white to-40% text-[#0c2a45]"><Portail formations={formations} /></div>;
 }

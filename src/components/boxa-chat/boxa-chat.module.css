@@ -297,6 +297,13 @@
 .sendBtn:active:not(:disabled) { transform: scale(0.94); }
 .sendBtn:disabled { opacity: 0.35; cursor: not-allowed; }
 
+/* Pages avec une barre d'onglets fixée en bas (espace membre, mobile/tablette) :
+   la bulle remonte au-dessus de la barre au lieu de cacher le dernier onglet. */
+@media (max-width: 1023px) {
+  .lifted .launcher { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .lifted .panelWrap { bottom: 148px; }
+}
+
 .messageList { overscroll-behavior: contain; }
 .chatWindow { max-height: calc(100dvh - 108px); }
 

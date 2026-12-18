@@ -12,7 +12,10 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-export default async function CataloguePage() {
+export default async function CataloguePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  // ?pole=Microsoft (lien du menu « IT Masterclass ») : le catalogue s'ouvre déjà filtré sur ce pôle.
+  const demande = (await searchParams).pole;
+  const pole = typeof demande === "string" && FORMATIONS.some((f) => f.domaine === demande) ? demande : "";
   const sessions = await prisma.session.findMany({
     where: { active: true }, orderBy: { createdAt: "desc" },
     select: { slug: true, titre: true, formateur: true, dateDebut: true, lieu: true },
@@ -28,7 +31,7 @@ export default async function CataloguePage() {
       lead="Parcourez les IT Masterclass de Box.academy par pôle, par sujet ou par référence."
       visual={<HexPhoto src="/locaux/salle.webp" alt="La salle de formation de Box.academy" position="52% 50%" />}
     >
-      <FormationCatalog formations={formations} />
+      <FormationCatalog key={pole} formations={formations} initialPole={pole} />
       {sessions.length > 0 && (
         <section className="mb-16 bg-brand-50 sm:mb-24">
           <div className={`${wrap} py-16 sm:py-20`}>

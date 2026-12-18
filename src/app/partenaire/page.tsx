@@ -50,7 +50,7 @@ export default function PartenairePage() {
         </ul>
       </section>
 
-      <section id="locaux" className="scroll-mt-26 bg-brand-50 md:scroll-mt-16">
+      <section id="locaux" className="scroll-mt-20 bg-brand-50">
         <div className={`${wrap} py-16 sm:py-24`}>
           <h2 className={h2}>Des locaux prêts à recevoir votre groupe</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-[1.7fr_1fr] md:grid-rows-2">
@@ -71,7 +71,7 @@ export default function PartenairePage() {
         </ol>
       </section>
 
-      <div id="contact" className="scroll-mt-30 md:scroll-mt-20">
+      <div id="contact" className="scroll-mt-24">
         <NextStep title="Parlons de votre projet" text={CONTACT.adresse || (contact.length ? "Appelez-nous : dites-nous qui vous voulez former et sur quel sujet." : "Passez nous voir à l’accueil, ou parlez-en à votre formateur BOX AFRICA.")}>
           {contact.length ? contact.map((c) => <a key={c.href} href={c.href} className={`${primary} whitespace-nowrap`}>{c.label}</a>) : <Link href="/catalogue" className={primary}>Voir nos IT Masterclass</Link>}
         </NextStep>

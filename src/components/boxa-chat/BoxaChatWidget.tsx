@@ -31,9 +31,11 @@ export type BoxaChatWidgetProps = {
   avatarSrc?: string
   /** Thème par défaut à l'ouverture. */
   defaultTheme?: 'light' | 'dark'
+  /** Remonte la bulle sur mobile/tablette quand la page a une barre d'onglets fixée en bas. */
+  lifted?: boolean
 }
 
-export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light' }: BoxaChatWidgetProps) {
+export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light', lifted = false }: BoxaChatWidgetProps) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
     { id: 'm0', author: 'bot', text: MESSAGE_ACCUEIL, time: now() },
@@ -152,7 +154,7 @@ export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light' }: Bo
   }
 
   return (
-    <>
+    <div className={lifted ? styles.lifted : undefined}>
       <button
         type="button"
         className={`${styles.launcher} ${open ? styles.launcherOpen : ''}`}
@@ -288,6 +290,6 @@ export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light' }: Bo
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }

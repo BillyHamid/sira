@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
+import SiteChat from "@/components/boxa-chat/SiteChat";
+import { SiteLoader } from "@/components/SiteLoader";
+import { INTRO_SCRIPT } from "@/lib/intro";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,9 +29,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" data-scroll-behavior="smooth" className={`${geistSans.variable} h-full antialiased`}>
+    // suppressHydrationWarning : le script du loader pose data-intro sur <html> avant React.
+    <html lang="fr" data-scroll-behavior="smooth" suppressHydrationWarning className={`${geistSans.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
+        <SiteLoader />
         {children}
+        <SiteChat />
       </body>
     </html>
   );

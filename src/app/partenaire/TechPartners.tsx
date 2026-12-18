@@ -25,7 +25,7 @@ const PARTNERS: Partner[] = [
 
 export function TechPartners() {
   return (
-    <section id="partenaires" className="scroll-mt-26 bg-brand-500 md:scroll-mt-16">
+    <section id="partenaires" className="scroll-mt-20 bg-brand-500">
       <div className={`${wrap} py-16 sm:py-24`}>
         <h2 className={h2}>Les marques qui nous accompagnent</h2>
         <p className="mt-4 max-w-[52ch] text-lg leading-8">Réseaux, cloud, sécurité, gestion de projet : vos IT Masterclass s’appuient sur les outils utilisés en entreprise.</p>

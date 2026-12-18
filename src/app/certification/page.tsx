@@ -34,7 +34,7 @@ export default function CertificationPage() {
       actions={<><a href="#certifications" className={primary}>Voir les certifications</a><Link href="/catalogue" className={secondary}>Tout le catalogue</Link></>}
       visual={<Badges />}
     >
-      <section id="certifications" className={`${wrap} scroll-mt-26 py-16 sm:py-24 md:scroll-mt-16`}>
+      <section id="certifications" className={`${wrap} scroll-mt-20 py-16 sm:py-24`}>
         <h2 className={h2}>{certifiantes.length} IT Masterclass certifiantes</h2>
         <div className="mt-10 space-y-5">
           {families.map((f) => (
