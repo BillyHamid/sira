@@ -77,14 +77,13 @@ export function proposedRewards(now = new Date()) {
   // En fin d'année, le grand prix porte sur l'année suivante pour laisser sa chance à chacun.
   const annee = now.getFullYear() + (now.getMonth() >= 9 ? 1 : 0);
   return [
-    { nom: "Voyage à Dubaï", description: "Pour la première place du classement de l’année.", visuel: "dubai", rang: 1, annee, stock: 1 },
-    { nom: "Voyage au Maroc", description: "Pour la deuxième place du classement de l’année.", visuel: "maroc", rang: 2, annee, stock: 1 },
+    { nom: "Voyage au Maroc", description: "Pour la première place du classement de l’année.", visuel: "maroc", rang: 1, annee, stock: 1 },
+    { nom: "Week-end détente pour deux", description: "Pour la deuxième place du classement de l’année : une nuit d’hôtel avec petit-déjeuner.", visuel: "weekend", rang: 2, annee, stock: 1 },
     { nom: "Ordinateur portable", description: "Pour la troisième place du classement de l’année.", visuel: "ordinateur", rang: 3, annee, stock: 1 },
-    { nom: "Kit Box.academy", description: "T-shirt, gourde et carnet aux couleurs de Box.academy.", visuel: "cadeau", points: 300, stock: 30 },
+    { nom: "Cursus de formation + certification", description: "Pour la quatrième place du classement de l’année : une IT Masterclass et son examen de certification offerts.", visuel: "examen", rang: 4, annee, stock: 1 },
     { nom: "Écouteurs sans fil", description: "Pour réviser partout, au calme.", visuel: "ecouteurs", points: 700, stock: 10 },
     { nom: "Dîner pour deux à l’Azalaï", description: "Une belle table pour fêter votre réussite.", visuel: "diner", points: 1000, stock: 6 },
     { nom: "Examen de certification offert", description: "Nous prenons en charge votre prochain passage d’examen.", visuel: "examen", points: 1500, stock: 5 },
-    { nom: "Week-end détente pour deux", description: "Une nuit d’hôtel avec petit-déjeuner.", visuel: "weekend", points: 2000, stock: 3 },
     { nom: "Tablette", description: "Vos cours et vos supports toujours avec vous.", visuel: "tablette", points: 2800, stock: 3 },
     { nom: "Nouveau téléphone", description: "Un smartphone récent.", visuel: "telephone", points: 3500, stock: 2 },
   ];

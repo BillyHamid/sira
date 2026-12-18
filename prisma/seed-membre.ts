@@ -1,6 +1,6 @@
 // Compte membre FICTIF (démonstrations).
 // Local : npx tsx prisma/seed-membre.ts  (relançable : remet le compte à zéro)
-// Ajouter seulement les formations manquantes, sans rien effacer : npx tsx prisma/seed-membre.ts --completer
+// Ajouter les formations manquantes et mettre à jour les intitulés, sans rien effacer : npx tsx prisma/seed-membre.ts --completer
 // Production : npx tsx prisma/seed-membre.ts --production  (+ --lots pour copier le catalogue de récompenses)
 //   avec DATABASE_URL / DIRECT_URL de Supabase et DEMO_MEMBRE_PASSWORD définis dans le terminal.
 //   Ne touche qu'au compte démo : les vraies sessions et les vrais membres ne sont jamais modifiés.
@@ -35,14 +35,13 @@ const prisma = new PrismaClient({
 
 // Catalogue de récompenses tel qu'en local (copié seulement avec --lots, si absent).
 const LOTS = [
-  { nom: "Voyage à Dubaï", description: "Pour la première place du classement de l’année.", visuel: "dubai", points: 0, rang: 1, annee: 2027, stock: 1 },
-  { nom: "Voyage au Maroc", description: "Pour la deuxième place du classement de l’année.", visuel: "maroc", points: 0, rang: 2, annee: 2027, stock: 1 },
+  { nom: "Voyage au Maroc", description: "Pour la première place du classement de l’année.", visuel: "maroc", points: 0, rang: 1, annee: 2027, stock: 1 },
+  { nom: "Week-end détente pour deux", description: "Pour la deuxième place du classement de l’année : une nuit d’hôtel avec petit-déjeuner.", visuel: "weekend", points: 0, rang: 2, annee: 2027, stock: 1 },
   { nom: "Ordinateur portable", description: "Pour la troisième place du classement de l’année.", visuel: "ordinateur", points: 0, rang: 3, annee: 2027, stock: 1 },
-  { nom: "Kit Box.academy", description: "T-shirt, gourde et carnet aux couleurs de Box.academy.", visuel: "cadeau", points: 300, stock: 30 },
+  { nom: "Cursus de formation + certification", description: "Pour la quatrième place du classement de l’année : une IT Masterclass et son examen de certification offerts.", visuel: "examen", points: 0, rang: 4, annee: 2027, stock: 1 },
   { nom: "Écouteurs sans fil", description: "Pour réviser partout, au calme.", visuel: "ecouteurs", points: 700, stock: 10 },
   { nom: "Dîner pour deux à l’Azalaï", description: "Une belle table pour fêter votre réussite.", visuel: "diner", points: 1000, stock: 6 },
   { nom: "Examen de certification offert", description: "Nous prenons en charge votre prochain passage d’examen.", visuel: "examen", points: 1500, stock: 5 },
-  { nom: "Week-end détente pour deux", description: "Une nuit d’hôtel avec petit-déjeuner.", visuel: "weekend", points: 2000, stock: 3 },
   { nom: "Tablette", description: "Vos cours et vos supports toujours avec vous.", visuel: "tablette", points: 2800, stock: 3 },
   { nom: "Nouveau téléphone", description: "Un smartphone récent, au choix avec l’équipe.", visuel: "telephone", points: 3500, stock: 2 },
 ];
@@ -72,15 +71,15 @@ async function modelePdf() {
 
 // Parcours fictif : huit formations sur trois ans, avec quiz, notes et appréciations.
 const FORMATIONS: { titre: string; dateDebut: string; formateur: string; note: number | null; comment: string | null; score: number | null; downloaded: boolean; certif?: string; examen?: string }[] = [
-  { titre: "Formation de démonstration", dateDebut: "8 au 10/12/2026", formateur: "Formateur fictif", note: null, comment: null, score: 9, downloaded: false },
-  { titre: "Cybersécurité au quotidien (démo)", dateDebut: "14 au 15/09/2026", formateur: "Awa Exemple", note: 17, comment: "Très bonne participation. Vos exercices pratiques étaient précis et bien expliqués au groupe.", score: 8, downloaded: true, certif: "SC-200", examen: "REUSSI" },
-  { titre: "Excel pour l’analyse de données (démo)", dateDebut: "3 au 5/03/2026", formateur: "Formateur fictif", note: 15, comment: "De vrais progrès sur les tableaux croisés.", score: 7, downloaded: true, certif: "PL-300" },
-  { titre: "Gestion de projet (démo)", dateDebut: "20 au 21/10/2025", formateur: "Awa Exemple", note: 13, comment: null, score: null, downloaded: true, certif: "P2F", examen: "ECHEC" },
-  { titre: "Bureautique essentielle (démo)", dateDebut: "12/06/2024", formateur: "Formateur fictif", note: 12, comment: null, score: 6, downloaded: true },
+  { titre: "Sécurité de l’information, Lead Implementer (ISO/IEC 27001)", dateDebut: "8 au 10/12/2026", formateur: "Formateur fictif", note: null, comment: null, score: 9, downloaded: false },
+  { titre: "Analyste des opérations de sécurité (SC-200)", dateDebut: "14 au 15/09/2026", formateur: "Awa Exemple", note: 17, comment: "Très bonne participation. Vos exercices pratiques étaient précis et bien expliqués au groupe.", score: 8, downloaded: true, certif: "SC-200", examen: "REUSSI" },
+  { titre: "Analyse de données avec Power BI (PL-300)", dateDebut: "3 au 5/03/2026", formateur: "Formateur fictif", note: 15, comment: "De vrais progrès sur la modélisation et les tableaux de bord.", score: 7, downloaded: true, certif: "PL-300" },
+  { titre: "PRINCE2 v7 Foundation", dateDebut: "20 au 21/10/2025", formateur: "Awa Exemple", note: 13, comment: null, score: null, downloaded: true, certif: "P2F", examen: "ECHEC" },
+  { titre: "TOGAF Foundation", dateDebut: "12/06/2024", formateur: "Formateur fictif", note: 12, comment: null, score: 6, downloaded: true },
   // Ajouter à la fin : le rang dans la liste sert d'identifiant.
-  { titre: "Sensibilisation à la sécurité (démo)", dateDebut: "7 au 8/11/2024", formateur: "Awa Exemple", note: 14, comment: "Bonne curiosité et questions pertinentes.", score: 7, downloaded: true },
-  { titre: "Word et PowerPoint professionnels (démo)", dateDebut: "18 au 19/02/2025", formateur: "Formateur fictif", note: 14, comment: null, score: 7, downloaded: true },
-  { titre: "Prise de parole en public (démo)", dateDebut: "10 au 11/06/2025", formateur: "Awa Exemple", note: 16, comment: "Aisance remarquable lors de la présentation finale.", score: 8, downloaded: true },
+  { titre: "FortiGate Administrator", dateDebut: "7 au 8/11/2024", formateur: "Awa Exemple", note: 14, comment: "Bonne curiosité et questions pertinentes.", score: 7, downloaded: true },
+  { titre: "Power Platform Developer (PL-400)", dateDebut: "18 au 19/02/2025", formateur: "Formateur fictif", note: 14, comment: null, score: 7, downloaded: true },
+  { titre: "Gouvernance d’entreprise (ISO 37000)", dateDebut: "10 au 11/06/2025", formateur: "Awa Exemple", note: 16, comment: "Aisance remarquable lors de la présentation finale.", score: 8, downloaded: true },
 ];
 const questions = JSON.stringify(
   Array.from({ length: 10 }, (_, i) => ({ text: `Question fictive ${i + 1}`, options: ["Oui", "Non"], correct: [0] }))
@@ -100,7 +99,11 @@ async function main() {
   const passwordHash = await hashPassword(PASSWORD);
   for (const [i, f] of FORMATIONS.entries()) {
     const slug = i ? `${SLUG}-${i}` : SLUG;
-    if (completer && (await prisma.session.count({ where: { slug } }))) continue;
+    // --completer : ajoute les sessions manquantes et remet à jour l'intitulé des autres.
+    if (completer && (await prisma.session.count({ where: { slug } }))) {
+      await prisma.session.update({ where: { slug }, data: { titre: f.titre } });
+      continue;
+    }
     const session = await prisma.session.create({
       data: {
         slug, titre: f.titre, formateur: f.formateur, dateDebut: f.dateDebut, lieu: "Ouagadougou",

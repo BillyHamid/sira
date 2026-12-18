@@ -32,7 +32,7 @@ export default async function RecompensesPage() {
           <section className="overflow-hidden rounded-3xl bg-[#0c2a45] p-5 text-white sm:p-8">
             <h2 className="text-3xl font-extrabold tracking-[-.04em] sm:text-4xl">Le grand prix {prizeYear}</h2>
             <p className="mt-2 max-w-2xl leading-7 text-white/90">Les membres qui gagnent le plus de points dans l’année remportent ces lots. Le classement s’arrête le 31 décembre {prizeYear}.</p>
-            <ul className="mt-6 grid gap-3 sm:grid-cols-3">
+            <ul className={`mt-6 grid gap-3 sm:grid-cols-2 ${podium.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
               {podium.map((p) => (
                 <li key={p.id} className="overflow-hidden rounded-2xl bg-white text-[#0c2a45]">
                   <div className={`flex justify-center px-4 pt-4 ${rewardTone(p.visuel)}`}><RewardArt visuel={p.visuel} className="h-36 w-full" /></div>
