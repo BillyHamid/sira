@@ -12,8 +12,10 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: 'chercher_formation',
     description:
-      "Recherche dans le catalogue officiel des formations BOX AFRICA par mot-clé, " +
+      "Recherche dans le PLANNING des sessions déjà programmées par BOX AFRICA, par mot-clé, " +
       "référence ou thème (ex: \"power bi\", \"27001\", \"cybersécurité\", \"fortigate\"). " +
+      "Ce planning n'est qu'une petite partie des +2000 IT Masterclass : un résultat vide veut dire " +
+      "« pas encore de date programmée », jamais « formation inexistante ». " +
       "Toujours utiliser cet outil avant de donner une date, un lieu, une durée ou un lien de formation : " +
       "ne jamais inventer ces informations.",
     input_schema: {
@@ -48,7 +50,14 @@ export const TOOLS: Anthropic.Tool[] = [
         nom: { type: 'string', description: 'Prénom de la personne.' },
         formationRef: {
           type: 'string',
-          description: "Référence de la formation qui l'intéresse (ex: PL-300, ISO/IEC 27001 LA), si identifiée.",
+          description:
+            "Référence EXACTE renvoyée par chercher_formation (ex: PL-300, ISO/IEC 27001 LA), si la formation est au planning.",
+        },
+        formationDemandee: {
+          type: 'string',
+          description:
+            "Formation souhaitée qui n'est pas au planning, telle que la personne la décrit " +
+            "(ex: \"ISO 22301 Lead Implementer\", \"CCNA\"). À remplir à la place de formationRef dans ce cas.",
         },
         interet: {
           type: 'string',

@@ -10,26 +10,30 @@ export type DonneesLead = {
   formationRef?: string
   interet?: string
   contact?: string
+  formationDemandee?: string // formation hors planning, en texte libre (ex: "ISO 22301 Lead Implementer")
 }
 
 export async function upsertLead(sessionId: string | null, data: DonneesLead) {
   if (!sessionId) return null
 
   const formation = data.formationRef ? formationParRef(data.formationRef) : undefined
+  // Référence inconnue du planning : on garde le libellé demandé, pour que l'équipe sache quoi proposer.
+  const demandee = data.formationDemandee?.trim().slice(0, 200) || undefined
+  const nomFormation = formation?.nom ?? demandee ?? (data.formationRef ? data.formationRef.slice(0, 200) : undefined)
 
   return prisma.boxaLead.upsert({
     where: { sessionId },
     create: {
       sessionId,
       nom: data.nom ?? null,
-      formationRef: data.formationRef ?? null,
-      formationNom: formation?.nom ?? null,
+      formationRef: formation ? data.formationRef! : null,
+      formationNom: nomFormation ?? null,
       interet: data.interet ?? null,
       contact: data.contact ?? null,
     },
     update: {
       ...(data.nom ? { nom: data.nom } : {}),
-      ...(data.formationRef ? { formationRef: data.formationRef, formationNom: formation?.nom } : {}),
+      ...(nomFormation ? { formationRef: formation ? data.formationRef! : null, formationNom: nomFormation } : {}),
       ...(data.interet ? { interet: data.interet } : {}),
       ...(data.contact ? { contact: data.contact } : {}),
     },
