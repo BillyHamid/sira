@@ -3,6 +3,7 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { pgConnectionString } from "./pg-url";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -13,7 +14,7 @@ const url = process.env.DATABASE_URL ?? "file:./dev.db";
 
 function createClient(): PrismaClient {
   if (/^postgres(ql)?:/.test(url)) {
-    const adapter = new PrismaPg({ connectionString: url, max: 2, connectionTimeoutMillis: 10000, idleTimeoutMillis: 10000 });
+    const adapter = new PrismaPg({ connectionString: pgConnectionString(url), max: 2, connectionTimeoutMillis: 10000, idleTimeoutMillis: 10000 });
     return new PrismaClient({ adapter });
   }
   if (process.env.VERCEL) {

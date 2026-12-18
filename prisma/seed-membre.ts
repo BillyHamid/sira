@@ -10,6 +10,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "../src/lib/passwords";
+import { pgConnectionString } from "../src/lib/pg-url";
 
 // ---------- ACCÈS FICTIFS ----------
 const EMAIL = "billy.ouattara@demo.test";
@@ -29,7 +30,7 @@ if (enLigne && PASSWORD.length < 12) {
 }
 
 const prisma = new PrismaClient({
-  adapter: enLigne ? new PrismaPg({ connectionString: url }) : new PrismaBetterSqlite3({ url }),
+  adapter: enLigne ? new PrismaPg({ connectionString: pgConnectionString(url) }) : new PrismaBetterSqlite3({ url }),
 });
 
 // Catalogue de récompenses tel qu'en local (copié seulement avec --lots, si absent).

@@ -49,3 +49,6 @@ next-env.d.ts
 prisma/dev.db
 prisma/dev.db-journal
 *.db
+
+# Sauvegardes de la base de production (données personnelles) : jamais dans git
+/sauvegardes/
