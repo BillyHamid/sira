@@ -297,9 +297,39 @@
 .sendBtn:active:not(:disabled) { transform: scale(0.94); }
 .sendBtn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-/* ===== Responsive : plein écran sur mobile ===== */
-@media (max-width: 480px) {
-  .panelWrap { right: 0; bottom: 0; left: 0; top: 0; }
-  .chatWindow { width: 100%; max-width: 100%; height: 100%; height: 100dvh; border-radius: 0; border: none; }
-  .launcher { right: 16px; bottom: 16px; }
+.messageList { overscroll-behavior: contain; }
+.chatWindow { max-height: calc(100dvh - 108px); }
+
+/* ===== Responsive : plein écran sur téléphone (portrait ou paysage) =====
+   --boxa-h / --boxa-top suivent la zone réellement visible (clavier ouvert compris),
+   calculées par le widget via visualViewport. */
+@media (max-width: 480px), (max-height: 560px) {
+  .panelWrap {
+    left: 0;
+    right: 0;
+    top: var(--boxa-top, 0px);
+    bottom: auto;
+    height: var(--boxa-h, 100dvh);
+    animation: none;
+  }
+  .chatWindow {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    border: none;
+  }
+  .chatHeader { padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); }
+  .messageList { padding: 14px 12px; }
+  .messageRow { max-width: 92%; }
+  .composer { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  /* 16 px minimum : en dessous, iPhone zoome toute la page dès qu'on touche le champ. */
+  .composerInput { font-size: 16px; }
+  .bubble { font-size: 0.92rem; }
+  .iconBtn { width: 38px; height: 38px; }
+  .sendBtn { width: 40px; height: 40px; }
+  .chip { padding: 8px 12px; }
+  .launcher { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; }
+  .launcherOpen { display: none; }
 }

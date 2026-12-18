@@ -43,12 +43,43 @@ export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light' }: Bo
   const [theme, setTheme] = useState<'light' | 'dark'>(defaultTheme)
   const [value, setValue] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
   const sessionId = useRef<string | undefined>(undefined)
 
   useEffect(() => {
     sessionId.current = getSessionId()
   }, [])
+
+  // Téléphone : le chat passe en plein écran. On bloque le défilement de la page derrière
+  // et on suit la zone visible (le clavier la réduit) pour garder la saisie à l'écran.
+  useEffect(() => {
+    if (!open) return
+    const mq = window.matchMedia('(max-width: 480px), (max-height: 560px)')
+    if (!mq.matches) return
+    const panel = panelRef.current
+    const html = document.documentElement
+    const ancienOverflow = html.style.overflow
+    html.style.overflow = 'hidden'
+    const vv = window.visualViewport
+    const ajuster = () => {
+      if (!panel || !vv) return
+      panel.style.setProperty('--boxa-h', `${vv.height}px`)
+      panel.style.setProperty('--boxa-top', `${vv.offsetTop}px`)
+      if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
+    }
+    ajuster()
+    vv?.addEventListener('resize', ajuster)
+    vv?.addEventListener('scroll', ajuster)
+    const surEchap = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', surEchap)
+    return () => {
+      html.style.overflow = ancienOverflow
+      vv?.removeEventListener('resize', ajuster)
+      vv?.removeEventListener('scroll', ajuster)
+      window.removeEventListener('keydown', surEchap)
+    }
+  }, [open])
 
   useEffect(() => {
     // Défile la liste seule : scrollIntoView ferait aussi bouger la page derrière.
@@ -124,7 +155,7 @@ export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light' }: Bo
     <>
       <button
         type="button"
-        className={styles.launcher}
+        className={`${styles.launcher} ${open ? styles.launcherOpen : ''}`}
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? 'Fermer le chat Box\'A' : 'Ouvrir le chat Box\'A'}
       >
@@ -143,7 +174,7 @@ export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light' }: Bo
       </button>
 
       {open && (
-        <div className={styles.panelWrap}>
+        <div ref={panelRef} className={styles.panelWrap}>
           <div className={`${styles.chatWindow} ${styles[theme]}`}>
             <header className={styles.chatHeader}>
               <div className={styles.chatHeaderLeft}>
@@ -236,6 +267,7 @@ export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light' }: Bo
                   className={styles.composerInput}
                   placeholder="Écris un message…"
                   rows={1}
+                  enterKeyHint="send"
                   value={value}
                   onChange={handleInput}
                   onKeyDown={handleKeyDown}
