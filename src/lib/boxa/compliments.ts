@@ -5,10 +5,10 @@
 
 export const COMPLIMENTS = [
   'Enchantée, {nom}, c’est un très joli nom !',
-  '{nom}, tu as un sourire qui inspire confiance 😊',
-  'J’adore ton énergie, {nom} !',
-  '{nom}, tu as l’air de quelqu’un de motivé, ça me plaît !',
-  'Tu as très bon goût d’être ici, {nom} 👌',
+  '{nom}, vous avez un sourire qui inspire confiance 😊',
+  'J’adore votre énergie, {nom} !',
+  '{nom}, vous avez l’air de quelqu’un de motivé, ça me plaît !',
+  'Vous avez très bon goût d’être ici, {nom} 👌',
 ]
 
 // Majuscule en début de mot, y compris après un trait d'union (ex: "jean-baptiste" → "Jean-Baptiste").

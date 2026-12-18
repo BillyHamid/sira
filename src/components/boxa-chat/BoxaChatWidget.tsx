@@ -6,10 +6,10 @@ import { envoyerMessage, type ApiChatMessage } from './chatApi'
 import { getSessionId } from './session'
 
 const MESSAGE_ACCUEIL =
-  "Bienvenue sur ton inégalable et unique service de conseils en formation 💜\n" +
-  "Je suis Box'A, ta conseillère chez BOX AFRICA. Pose-moi toutes tes questions sur nos " +
-  "formations et certifications, les tarifs ou les inscriptions, sans stress et à ton rythme.\n" +
-  "Alors, on y va ? Pour commencer, comment tu t'appelles ?"
+  "Bienvenue sur votre inégalable et unique service de conseils en formation 💜\n" +
+  "Je suis Box'A, votre conseillère chez BOX AFRICA. Posez-moi toutes vos questions sur nos " +
+  "formations et certifications, les tarifs ou les inscriptions, sans stress et à votre rythme.\n" +
+  "Alors, on y va ? Pour commencer, comment vous appelez-vous ?"
 
 const SUGGESTIONS = ['Le planning ?', 'ISO 27001', 'Les tarifs', "Comment s'inscrire ?"]
 
@@ -120,7 +120,7 @@ export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light', lift
       if (!texteComplet.trim() && !premierFragmentRecu) {
         setMessages((prev) => [
           ...prev,
-          { id: botId, author: 'bot', text: "Désolée, je n'ai pas de réponse claire à te donner là. Peux-tu reformuler ?", time: now() },
+          { id: botId, author: 'bot', text: "Désolée, je n'ai pas de réponse claire à vous donner là. Pouvez-vous reformuler ?", time: now() },
         ])
       }
     } catch (err) {
@@ -129,7 +129,7 @@ export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light', lift
         {
           id: nextId(),
           author: 'bot',
-          text: err instanceof Error && !(err instanceof TypeError) && err.message ? `Oups, ${err.message.toLowerCase()}` : 'Oups, une erreur est survenue. Réessaie dans un instant 🙏',
+          text: err instanceof Error && !(err instanceof TypeError) && err.message ? `Oups, ${err.message.toLowerCase()}` : 'Oups, une erreur est survenue. Réessayez dans un instant 🙏',
           time: now(),
         },
       ])
@@ -267,7 +267,7 @@ export default function BoxaChatWidget({ avatarSrc, defaultTheme = 'light', lift
                 <textarea
                   ref={taRef}
                   className={styles.composerInput}
-                  placeholder="Écris un message…"
+                  placeholder="Écrivez votre message…"
                   rows={1}
                   enterKeyHint="send"
                   value={value}

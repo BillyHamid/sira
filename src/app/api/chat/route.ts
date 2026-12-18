@@ -60,7 +60,7 @@ function estLimite(cle: string) {
 export async function POST(req: Request) {
   const ip = req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? 'local'
   if (estLimite(ip)) {
-    return Response.json({ error: 'Trop de messages, réessaie dans quelques minutes.' }, { status: 429 })
+    return Response.json({ error: 'Trop de messages, réessayez dans quelques minutes.' }, { status: 429 })
   }
 
   const body = await req.json().catch(() => null)
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
 
   const encoder = new TextEncoder()
 
-  // Premier message du visiteur = réponse à « comment tu t'appelles ? » (accueil du widget).
+  // Premier message du visiteur = réponse à « comment vous appelez-vous ? » (accueil du widget).
   // On tire alors un des compliments fixes au hasard et on l'affiche nous-mêmes avant l'IA :
   // vraie variété (le modèle seul retombait toujours sur des tournures proches).
   const estPremierTour = messages.filter((m) => m.role === 'user').length === 1
@@ -154,7 +154,7 @@ export async function POST(req: Request) {
           controller.enqueue(
             encoder.encode(
               "Désolée, je n'arrive pas à formuler une réponse claire pour l'instant. " +
-                `Peux-tu reformuler, ou appeler l'équipe BOX AFRICA au ${CONTACT.tels[0]} ?`
+                `Pouvez-vous reformuler, ou appeler l'équipe BOX AFRICA au ${CONTACT.tels[0]} ?`
             )
           )
         }
@@ -165,7 +165,7 @@ export async function POST(req: Request) {
         controller.enqueue(
           encoder.encode(
             (aEcritQuelqueChose || complimentTexte ? '\n\n' : '') +
-              `Oups, je suis momentanément indisponible. Réessaie dans un instant 🙏 ou appelle l'équipe BOX AFRICA au ${CONTACT.tels[0]}.`
+              `Oups, je suis momentanément indisponible. Réessayez dans un instant 🙏 ou appelez l'équipe BOX AFRICA au ${CONTACT.tels[0]}.`
           )
         )
       } finally {

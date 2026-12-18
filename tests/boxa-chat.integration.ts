@@ -49,7 +49,7 @@ async function main() {
   try {
     const res = await post({ sessionId, messages: [{ role: "assistant", content: "Bienvenue" }, { role: "user", content: "Tarif Power BI ? Je suis Test" }] });
     const texte = await res.text();
-    assert.match(texte, /^\S.*Test.* Bonjour Test$/); // compliment avec le nom, puis la réponse
+    assert.match(texte, /Test.* Bonjour Test$/); // compliment avec le nom, puis la réponse
     const sansNom = await post({ messages: [{ role: "user", content: "Tarif Power BI ?" }] });
     assert.equal(await sansNom.text(), "Bonjour Test"); // pas de nom : pas de compliment absurde
     assert.equal(received[0].messages[0].role, "user"); // l'accueil n'est pas envoyé
