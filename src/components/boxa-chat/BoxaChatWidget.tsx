@@ -6,9 +6,9 @@ import { envoyerMessage, type ApiChatMessage } from './chatApi'
 import { getSessionId } from './session'
 
 const MESSAGE_ACCUEIL =
-  "Bienvenue sur votre inégalable et unique service de conseils en formation 💜\n" +
-  "Je suis Box'A, votre conseillère chez BOX AFRICA. Posez-moi toutes vos questions sur nos " +
-  "formations et certifications, les tarifs ou les inscriptions, sans stress et à votre rythme.\n" +
+  "Bienvenue sur votre inégalable et unique service de conseils en Masterclass 💙\n" +
+  "Je suis Box'A, votre conseillère chez Box.academy. Posez-moi toutes vos questions sur nos " +
+  "Masterclass et certifications, les tarifs ou les inscriptions, sans stress et à votre rythme.\n" +
   "Alors, on y va ? Pour commencer, comment vous appelez-vous ?"
 
 const SUGGESTIONS = ['Le planning ?', 'ISO 27001', 'Les tarifs', "Comment s'inscrire ?"]
