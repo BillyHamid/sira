@@ -47,7 +47,7 @@ export const FORMATIONS: Formation[] = [
   },
   {
     ref: 'P2F',
-    cles: ['p2f', 'prince2', 'prince 2', 'foundation'],
+    cles: ['p2f', 'prince2', 'prince 2', 'foundation', 'gestion de projet', 'chef de projet', 'projet'],
     nom: 'Prince2 v7 Foundation',
     date: '22 Juin',
     duree: '5 jours',
@@ -69,7 +69,7 @@ export const FORMATIONS: Formation[] = [
   },
   {
     ref: 'FGT',
-    cles: ['fgt', 'fortigate', 'fortinet', 'firewall'],
+    cles: ['fgt', 'fortigate', 'fortinet', 'firewall', 'pare-feu', 'réseau', 'reseau', 'sécurité réseau'],
     nom: 'FortiGate Administrator',
     date: '20 Juil.',
     duree: '5 jours',
@@ -135,7 +135,7 @@ export const FORMATIONS: Formation[] = [
   },
   {
     ref: 'SC-200',
-    cles: ['sc-200', 'sc200', 'opérations de sécurité', 'operations de securite', 'security operations'],
+    cles: ['sc-200', 'sc200', 'opérations de sécurité', 'operations de securite', 'security operations', 'cybersécurité', 'cyber', 'soc', 'siem'],
     nom: 'Certifié Microsoft : Analyste des opérations de sécurité Associé',
     date: '12 Oct.',
     duree: '5 jours',
@@ -181,16 +181,29 @@ export const CONTACT = {
   site: 'www.box.africa',
 }
 
-export function chercherFormations(requete = ''): Formation[] {
-  const q = requete.toLowerCase().trim()
-  if (!q) return FORMATIONS
+// Minuscules sans accents : « Cyberdéfense » et « cyberdefense » se valent.
+const normaliser = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ').toLowerCase()
+const MOTS_VIDES = new Set(
+  'de des du la le les un une en et ou pour sur avec au aux formation formations masterclass it vous avez faites quoi comme quel quelle quels quelles est ce cette'.split(' ')
+)
 
-  return FORMATIONS.filter(
-    (f) =>
-      f.cles.some((c) => q.includes(c) || c.includes(q)) ||
-      f.nom.toLowerCase().includes(q) ||
-      f.ref.toLowerCase().includes(q)
-  )
+// Recherche par mots : ref, intitulé, pôle, certification et mots-clés. Les mots de 2 lettres (« ia », « bi »)
+// ne comptent qu'en mot entier, pour qu'« ia » ne trouve pas toutes les requêtes qui contiennent ces lettres.
+// Les formations qui correspondent au plus de mots sortent en premier.
+export function chercherFormations(requete = ''): Formation[] {
+  const q = normaliser(requete).trim()
+  if (!q) return FORMATIONS
+  const mots = q.split(/[^a-z0-9-]+/).filter((m) => m && !MOTS_VIDES.has(m))
+  const scores = FORMATIONS.map((f) => {
+    const texte = normaliser([f.ref, f.nom, f.domaine, f.certification ?? '', ...f.cles].join(' '))
+    const motsTexte = new Set(texte.split(/[^a-z0-9-]+/))
+    let score = f.cles.some((c) => c.length > 2 && q.includes(normaliser(c))) || q === normaliser(f.ref) ? 2 : 0
+    // Mot long : même racine de 5 lettres acceptée (« cybersécurité » trouve le pôle « Cyberdéfense »).
+    const racine = (m: string) => m.length >= 6 && [...motsTexte].some((w) => w.length >= 5 && w.slice(0, 5) === m.slice(0, 5))
+    for (const m of mots) if (m.length > 2 ? texte.includes(m) || racine(m) : motsTexte.has(m)) score++
+    return { f, score }
+  })
+  return scores.filter((s) => s.score > 0).sort((a, b) => b.score - a.score).map((s) => s.f)
 }
 
 export function catalogueComplet() {
