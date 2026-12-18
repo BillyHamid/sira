@@ -40,20 +40,23 @@ const server = createServer((req, res) => {
 async function main() {
   assert.match(process.env.DATABASE_URL ?? "", /^file:/, "base locale uniquement");
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-  process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  process.env.ANTHROPIC_API_KEY = "test";
+  process.env.BOXA_API_BASE_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  process.env.OPENROUTER_API_KEY = "test";
   const { POST } = await import("../src/app/api/chat/route");
   const { prisma } = await import("../src/lib/prisma");
   const sessionId = `test-${Date.now()}`;
   const post = (body: unknown) => POST(new Request("http://localhost/api/chat", { method: "POST", body: JSON.stringify(body) }));
   try {
     const res = await post({ sessionId, messages: [{ role: "assistant", content: "Bienvenue" }, { role: "user", content: "Tarif Power BI ? Je suis Test" }] });
-    assert.equal(await res.text(), "Bonjour Test");
+    const texte = await res.text();
+    assert.match(texte, /^\S.*Test.* Bonjour Test$/); // compliment avec le nom, puis la réponse
+    const sansNom = await post({ messages: [{ role: "user", content: "Tarif Power BI ?" }] });
+    assert.equal(await sansNom.text(), "Bonjour Test"); // pas de nom : pas de compliment absurde
     assert.equal(received[0].messages[0].role, "user"); // l'accueil n'est pas envoyé
     const results = JSON.stringify(received[1].messages.at(-1));
     assert.match(results, /PL-300/);
-    assert.match(results, /06 Juil\. 2026/);
-    assert.match(results, /session passée/);
+    assert.match(results, /06 Juil\. 2027/);
+    assert.match(results, /à venir/);
     const lead = await prisma.boxaLead.findUnique({ where: { sessionId } });
     assert.equal(lead?.nom, "Test");
     assert.equal(lead?.interet, "tarifs");

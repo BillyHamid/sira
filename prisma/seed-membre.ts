@@ -1,23 +1,60 @@
-// Compte membre FICTIF pour tester /connexion en local.
-// Lancer avec : npx tsx prisma/seed-membre.ts  (relançable : remet le compte à zéro)
+// Compte membre FICTIF (démonstrations).
+// Local : npx tsx prisma/seed-membre.ts  (relançable : remet le compte à zéro)
 // Ajouter seulement les formations manquantes, sans rien effacer : npx tsx prisma/seed-membre.ts --completer
+// Production : npx tsx prisma/seed-membre.ts --production  (+ --lots pour copier le catalogue de récompenses)
+//   avec DATABASE_URL / DIRECT_URL de Supabase et DEMO_MEMBRE_PASSWORD définis dans le terminal.
+//   Ne touche qu'au compte démo : les vraies sessions et les vrais membres ne sont jamais modifiés.
 import "dotenv/config";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "../src/lib/passwords";
 
 // ---------- ACCÈS FICTIFS ----------
 const EMAIL = "billy.ouattara@demo.test";
-const PASSWORD = "demo-membre-2026";
+const PASSWORD_LOCAL = "demo-membre-2026"; // base locale uniquement
 // -----------------------------------
 
 const SLUG = "demo-espace-membre";
-const url = process.env.DATABASE_URL ?? "file:./dev.db";
-// Identifiants visibles dans le dépôt : jamais ailleurs que sur la base SQLite locale.
-if (!url.startsWith("file:")) throw new Error("Compte fictif réservé à la base locale.");
+const url = process.env.DIRECT_URL || process.env.DATABASE_URL || "file:./dev.db";
+const enLigne = !url.startsWith("file:");
+// Le mot de passe local est visible dans le dépôt : en ligne, il vient du terminal, jamais du code.
+if (enLigne && !process.argv.includes("--production")) {
+  throw new Error("Base distante détectée : relancer avec --production pour confirmer.");
+}
+const PASSWORD = enLigne ? process.env.DEMO_MEMBRE_PASSWORD ?? "" : PASSWORD_LOCAL;
+if (enLigne && PASSWORD.length < 12) {
+  throw new Error("Définir DEMO_MEMBRE_PASSWORD (12 caractères minimum) avant de lancer en production.");
+}
 
-const prisma = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url }) });
+const prisma = new PrismaClient({
+  adapter: enLigne ? new PrismaPg({ connectionString: url }) : new PrismaBetterSqlite3({ url }),
+});
+
+// Catalogue de récompenses tel qu'en local (copié seulement avec --lots, si absent).
+const LOTS = [
+  { nom: "Voyage à Dubaï", description: "Pour la première place du classement de l’année.", visuel: "dubai", points: 0, rang: 1, annee: 2027, stock: 1 },
+  { nom: "Voyage au Maroc", description: "Pour la deuxième place du classement de l’année.", visuel: "maroc", points: 0, rang: 2, annee: 2027, stock: 1 },
+  { nom: "Ordinateur portable", description: "Pour la troisième place du classement de l’année.", visuel: "ordinateur", points: 0, rang: 3, annee: 2027, stock: 1 },
+  { nom: "Kit Box.academy", description: "T-shirt, gourde et carnet aux couleurs de Box.academy.", visuel: "cadeau", points: 300, stock: 30 },
+  { nom: "Écouteurs sans fil", description: "Pour réviser partout, au calme.", visuel: "ecouteurs", points: 700, stock: 10 },
+  { nom: "Dîner pour deux à l’Azalaï", description: "Une belle table pour fêter votre réussite.", visuel: "diner", points: 1000, stock: 6 },
+  { nom: "Examen de certification offert", description: "Nous prenons en charge votre prochain passage d’examen.", visuel: "examen", points: 1500, stock: 5 },
+  { nom: "Week-end détente pour deux", description: "Une nuit d’hôtel avec petit-déjeuner.", visuel: "weekend", points: 2000, stock: 3 },
+  { nom: "Tablette", description: "Vos cours et vos supports toujours avec vous.", visuel: "tablette", points: 2800, stock: 3 },
+  { nom: "Nouveau téléphone", description: "Un smartphone récent, au choix avec l’équipe.", visuel: "telephone", points: 3500, stock: 2 },
+];
+
+async function copierLots() {
+  let ajoutes = 0;
+  for (const lot of LOTS) {
+    if (await prisma.reward.count({ where: { nom: lot.nom } })) continue;
+    await prisma.reward.create({ data: { ...lot, active: true } });
+    ajoutes++;
+  }
+  console.log(`Récompenses : ${ajoutes} ajoutée(s), ${LOTS.length - ajoutes} déjà présente(s).`);
+}
 
 async function modelePdf() {
   const pdf = await PDFDocument.create();
@@ -56,6 +93,7 @@ async function remettreAZero() {
 
 async function main() {
   const completer = process.argv.includes("--completer");
+  if (process.argv.includes("--lots")) await copierLots();
   if (!completer) await remettreAZero();
   const pdfData = await modelePdf();
   const passwordHash = await hashPassword(PASSWORD);
@@ -100,7 +138,11 @@ async function main() {
       },
     });
   }
-  console.log("Compte fictif prêt : identifiants en haut de prisma/seed-membre.ts");
+  console.log(
+    enLigne
+      ? `Compte fictif prêt en production : ${EMAIL}, avec le mot de passe DEMO_MEMBRE_PASSWORD choisi.`
+      : "Compte fictif prêt : identifiants en haut de prisma/seed-membre.ts"
+  );
 }
 
 main()

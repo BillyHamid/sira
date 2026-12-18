@@ -158,7 +158,7 @@ export const FORMATIONS: Formation[] = [
 ]
 
 // Année du planning ci-dessus : à changer en même temps que les dates.
-const ANNEE_PLANNING = 2026
+const ANNEE_PLANNING = 2027
 const MOIS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc']
 
 // Date complète + statut, pour que Box'A ne propose jamais une session déjà passée.

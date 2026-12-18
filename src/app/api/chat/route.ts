@@ -11,7 +11,7 @@ export const runtime = 'nodejs' // le SDK Anthropic a besoin du runtime Node (pa
 const MODEL = 'anthropic/claude-haiku-5.5'
 const MAX_TOOL_ROUNDS = 4
 const MAX_HISTORY_MESSAGES = 24 // on ne renvoie pas une conversation infinie au modèle
-const MAX_TOKENS = 1024
+const MAX_TOKENS = 4000 // inclut la réflexion du modèle : trop bas, les longues réponses étaient coupées
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string }
 
@@ -82,13 +82,15 @@ export async function POST(req: Request) {
   const estPremierTour = messages.filter((m) => m.role === 'user').length === 1
   let systemEffectif = SYSTEM_PROMPT
   let complimentTexte: string | null = null
-  if (estPremierTour) {
-    complimentTexte = complimentAleatoire(extraireNom(messages[messages.length - 1].content))
+  const nom = estPremierTour ? extraireNom(messages[messages.length - 1].content) : null
+  if (nom) {
+    complimentTexte = complimentAleatoire(nom)
     systemEffectif =
       SYSTEM_PROMPT +
-      `\n\nNOTE POUR CE TOUR UNIQUEMENT : le compliment d'accueil a déjà été affiché tel quel à ` +
-      `l'utilisateur, juste avant ta réponse : « ${complimentTexte} ». Ne le répète pas, n'en fais pas ` +
-      `d'autre : enchaîne directement avec ta présentation habituelle et ta question sur ce qui l'amène.`
+      `\n\nNOTE POUR CE TOUR UNIQUEMENT : la personne s'appelle « ${nom} » (nom donné en entier, ne le découpe ` +
+      `pas et ne commente pas séparément prénom et nom). Le compliment d'accueil a déjà été affiché tel quel, ` +
+      `juste avant ta réponse : « ${complimentTexte} ». Ne le répète pas, n'en fais pas d'autre et ne salue ` +
+      `pas une deuxième fois : enchaîne directement en l'invitant à te parler de son parcours et de ses objectifs.`
   }
 
   const stream = new ReadableStream<Uint8Array>({
@@ -97,7 +99,8 @@ export async function POST(req: Request) {
       try {
         if (!process.env.OPENROUTER_API_KEY) throw new Error('OPENROUTER_API_KEY manquante')
         const anthropic = new Anthropic({
-          baseURL: 'https://openrouter.ai/api',
+          // BOXA_API_BASE_URL : uniquement pour les tests (faux serveur local).
+          baseURL: process.env.BOXA_API_BASE_URL || 'https://openrouter.ai/api',
           apiKey: null,
           authToken: process.env.OPENROUTER_API_KEY,
         })
